@@ -65,13 +65,13 @@ export function WelcomeScreen({ initialPlayers, onStart }: Props) {
             <span className="txt-pink">Bigger</span> <span className="txt-lime">egos.</span>
           </h1>
           <p className="welcome__lede">
-            Eight ridiculous word games for you and your favourite rival. The phone runs the show —
-            you bring the banter, the bluffing and the sore-loser face.
+            Eight ridiculous word duels for you and your favourite rival. The phone runs the show —
+            you bring the typing, the bluffing, the banter and the sore-loser face.
           </p>
           <div className="welcome__chips">
-            <span className="chip chip--glass">8 chaotic games</span>
+            <span className="chip chip--glass">8 chaotic duels</span>
             <span className="chip chip--glass">~5 mins each</span>
-            <span className="chip chip--glass">Mostly shouting</span>
+            <span className="chip chip--glass">Typing, tapping, shouting</span>
           </div>
 
           <div className="welcome__mascots">
@@ -149,12 +149,12 @@ export function WelcomeScreen({ initialPlayers, onStart }: Props) {
         <Ticker
           tone="sun"
           items={[
-            'WORD CHAINS',
-            'STORY CHAOS',
+            'MISSING LINKS',
+            'HIDDEN GROUPS',
             'SHAMELESS BLUFFING',
             'ONE-LETTER WARS',
-            'PETTY VICTORIES',
-            'NO SCROLLING',
+            'SPECTRUM WARS',
+            'NO MERCY',
           ]}
         />
       </footer>

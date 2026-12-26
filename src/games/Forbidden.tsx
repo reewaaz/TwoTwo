@@ -12,7 +12,8 @@ import { TimerRing } from '../components/TimerRing';
 
 const GAME = GAME_BY_ID.forbidden;
 const TURNS = 4;
-const TURN_SECONDS = 60;
+const TURN_SECONDS = 45;
+const MAX_SKIPS = 3;
 
 type Phase = 'ready' | 'play' | 'turnEnd';
 
@@ -66,7 +67,7 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
   };
 
   const handleSkip = () => {
-    if (phase !== 'play') return;
+    if (phase !== 'play' || skips >= MAX_SKIPS) return;
     setSkips((n) => n + 1);
     setCardIndex((i) => i + 1);
     vibrate(5);
@@ -111,7 +112,7 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
         <div className="stage-stack stage-center">
           <div className={`handoff handoff--${clueGiver}`}>
             <div className="handoff__eyebrow eyebrow">
-              <IconClock size={15} /> Turn {turn + 1} of {TURNS} · 60 seconds
+              <IconClock size={15} /> Turn {turn + 1} of {TURNS} · {TURN_SECONDS} seconds
             </div>
             <div className={`handoff__avatar player--${clueGiver}`}>
               <PlayerAvatar player={players[clueGiver]} index={clueGiver} size={72} mood="happy" />
@@ -119,7 +120,8 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
             <h2 className="handoff__title">{readyTitle}</h2>
             <p className="handoff__body">
               <strong>{nameOf(clueGiver)}</strong> holds the phone so only you can see the cards. <strong>{nameOf(guesser)}</strong>,
-              ears wide open — no peeking. Describe each word without saying it or any forbidden word.
+              ears wide open — no peeking. Describe each word without saying it or any forbidden word. Only{' '}
+              <strong>{MAX_SKIPS} skips</strong> per turn.
             </p>
             <Button variant="accent" size="lg" onClick={startTurn} icon={<IconClock size={19} />}>
               I’m {nameOf(clueGiver)} — start the clock
@@ -168,15 +170,21 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
           </div>
 
           <div className="fb-actions">
-            <Button variant="secondary" size="lg" onClick={handleSkip} iconRight={<IconArrowRight size={19} />}>
-              Skip
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={handleSkip}
+              disabled={skips >= MAX_SKIPS}
+              iconRight={<IconArrowRight size={19} />}
+            >
+              {skips >= MAX_SKIPS ? 'No skips left' : `Skip · ${MAX_SKIPS - skips} left`}
             </Button>
             <Button variant="accent" size="lg" onClick={handleCorrect} icon={<IconCheck size={20} />}>
               Got it! +1
             </Button>
           </div>
           <p className="stage-footnote">
-            No spelling · no “sounds like” · no hand signals · skips used: {skips}
+            No spelling · no “sounds like” · no hand signals · skipped {skips}/{MAX_SKIPS}
             <button type="button" className="fb-endturn" onClick={() => finishTurn(false)}>
               End turn early
             </button>

@@ -11,16 +11,17 @@ Squabble is the redesign of the earlier “Rally” prototype. The first pass le
 **Two players. One phone. Zero chill.**
 
 - **Audience:** friends, couples, siblings, flatmates — two people in the same room who want 5–10 minutes of laughing, arguing and trash talk.
-- **Device truth:** the phone is a referee, a deck of cards, a timer, a vault for secrets and a scoreboard. It is almost never a controller.
-- **Session shape:** pick a game → skim the briefing → pass the phone only when instructed → talk, bluff, argue, gloat → tap the winner → see the showtime result → pick the next duel. Tonight’s total builds across games.
-- **No backend, no accounts, no network:** everything is local, pass-and-play, offline-first.
+- **Device truth (v1.2):** the phone is the arena, referee, deck, vault, dial and scoreboard. Most duels are now genuinely played on the glass — typed answers checked against a real word deck, tapped letter paths, deduction boards and forged definitions — while the room still does the talking, bluffing and gloating.
+- **Session shape:** pick a duel → skim the briefing → play it out (typing, tapping, sliding, shouting) → lock accusations, steal points, trigger sudden death → see the showtime result → pick the next duel. Tonight’s total builds across games.
+- **No backend, no accounts, no network:** everything is local, pass-and-play, offline-first, with all words, boards, puzzles and defeat lines bundled.
 
-### The four design laws
+### The five design laws
 
-1. **The phone is the referee, not the toy.** If a feature can happen by talking, it happens by talking. No typing answers, no swiping cards, no profiles.
-2. **Every rule must fit on a phone without scrolling five screens.** Briefings are three steps, one gist, one example, one win condition and a short rules list.
-3. **Make the room louder, not the screen brighter.** Pass-the-phone moments are explicit and short. The screen tells you who should be looking at it and who should look away.
-4. **Winning should feel like a game show.** The result screen is a spotlight moment for the winner and a mild insult for the loser.
+1. **Playable on the glass, settled by the rules.** A duel needs real mechanics and real input, not just a prompt and an honour-system tap. Missing Link, Morph, Straight Face, Read My Mind and Letter Grab validate what players type or tap; Plot Twist scores exact hidden groups; even the spoken games (Forbidden, Frequency) have tight clocks, forced passes and structured scoring.
+2. **Hard by default.** Mistakes cost points: tight clocks (12s solve / 8s steal, 15s letter turns, 20s morphs and dial locks), capped skips, capped questions (five), extreme spectrum targets, wrong-group penalties and three-strike fumbles. No participation points.
+3. **Every rule must fit on a phone without scrolling five screens.** Briefings are three steps, one gist, one example, one win condition and a short rules list.
+4. **Make the room louder, not the screen brighter.** Pass-the-phone moments are explicit and short. The screen tells you who should be looking at it and who should look away; spoken clues still matter in Forbidden and Frequency.
+5. **Winning should feel like a game show.** The result screen is a spotlight moment for the winner and a mild insult for the loser.
 
 ---
 
@@ -46,7 +47,8 @@ Squabble is the redesign of the earlier “Rally” prototype. The first pass le
 - **Verbal sound effects.** Copy is punchy and a little unhinged: “Fresh meat”, “Consulting the chaos…”, “A public execution”, “No dignity left behind”.
 - **A ceremony for random.** The Duel-o-matic turns a simple random choice into a 1.2-second slot machine with confetti and a ratcheting dial.
 - **Sound, motion and touch together.** Screens rise in, pods stagger-pop, stars twinkle, auroras drift, buttons squish, and every confirmation is paired with a synth sting and a haptic thump (all mutable).
-- **Phone discipline made visible.** The Phone-o-meter makes “this game mostly keeps the phone down” a bragging point instead of fine print.
+- **The sequel pass (v1.2): harder, more playable duels.** The first v1.0 rule set leaned on talking and honour-system taps. v1.2 rebuilt six of the eight games around validated typed/tapped input and rebuilt all eight around tighter clocks, real penalties and explicit tie-breakers — while keeping the mascots, palette, sound and fullscreen Android shell.
+- **Phone involvement made visible.** The Phone-o-meter now honestly reads 4–5/5 for most duels because the phone is the board, vault or dial for the whole game; the briefing still explains exactly what it does (and when to pass it).
 
 ---
 
@@ -159,120 +161,112 @@ The Home scoreboard shows the two players as bright pink/lime tiles with live ma
 ### Phone-o-meter
 
 Every briefing explains the phone’s job three ways:
-1. **Archetype name** — The Ref / The Vault / Card dealer / Game board / The dial.
-2. **Phone-o-meter** — a 1–5 bar readout with a verbal verdict (“Mostly face-down”, “Pass, peek, phone down”, “Held for clues”, …). Low scores glow lime, medium glow sun, high scores glow pink.
+1. **Archetype name** — The Puzzle / The Board / The Ref / The Vault / Card dealer / The Question Board / The Dial.
+2. **Phone-o-meter** — a 1–5 bar readout with a verbal verdict (“Typed answers, live clock”, “Held for the whole puzzle”, “Pass, slide, reveal”, …). Low scores glow lime, medium glow sun, high scores glow pink.
 3. **Duties** — the exact three jobs the phone performs, plus “Everything else? **You two.**”
 
 ---
 
 ## 6. The eight games
 
-Each game is a complete stand-alone match. Scores are added to Tonight’s total; rematches add again. All timers pause/stop when leaving a phase, and quitting mid-game does not count toward the score.
+Each duel is a complete stand-alone match. Scores are added to Tonight’s total; rematches add again. All timers are timestamp-based (`performance.now`), stop when a phase ends, and quitting mid-game does not count toward the score. Ties either cannot happen, go to sudden death, or settle as a draw — as noted below.
 
-### 01 · Missing Link — *word chain*
+### 01 · Missing Link — *phrase-link duel*
 
-- **Hook:** “Two words. One missing trail. Talk your way from A to B.”
-- **Play:** The phone shows a start word and two players’ different targets. Players alternate saying one word associated with the previous word. First to land on their own target wins the round.
-- **Scoring:** 3 rounds, 1 point each. Alternate starters after a coin-toss opener.
-- **Phone’s job — The Ref:** shows start + targets, 15-second turn clock, whose turn it is, round score.
-- **Phone-o-meter:** 2/5 — *Mostly face-down*.
-- **Content:** 56 pairs (e.g., Volcano → Pancake, Coffee → Pyramid, Stage Fright → Karaoke).
+- **Hook:** “Three clues. One missing word. Lock it before they steal it.”
+- **Play:** Five puzzles. Each shows three clue words that all pair with one hidden word, before or after it (CUP · PAN · CHEESE → CAKE). The active player has **12 seconds** to type the answer. A wrong answer or timeout hands the rival an **8-second steal**. If both miss, nobody scores.
+- **Scoring:** +1 to whoever solves each puzzle. Five single-point puzzles means a tie is mathematically impossible.
+- **Phone’s job — The Puzzle:** shows the three clues and letter-count slots, validates the exact typed answer (normalised, no partial credit), runs the 12s solve clock and 8s steal clock, reveals the three compound links and tracks points. Phone-o-meter **4/5 — Typed answers, live clock**.
+- **Content:** 64 hand-curated phrase-link puzzles, each with three clues, a single-word answer and matching compound links shown on reveal.
 
-### 02 · Plot Twist — *story building*
+### 02 · Plot Twist — *hidden groups*
 
-- **Hook:** “A scene. A secret mission. One story you build together — and can’t trust.”
-- **Play:** A scene is read aloud. Each player privately peeks at a secret mission, then players alternate adding one sentence to the story (3 each). After sentence 4 the phone drops a mandatory twist. After sentence 6, each player guesses the other’s mission from 4 options (the real one + 3 decoys; their own mission is excluded).
-- **Scoring:** Hide your mission (opponent guesses wrong): +2. Crack theirs: +1. 3 stories.
-- **Phone’s job — The Vault:** scene dealer, private mission cards (pass-and-peek), twist drop, private guess ballot, reveal and points.
-- **Phone-o-meter:** 2/5 — *Pass, peek, phone down*.
-- **Content:** 20 scenes, 44 missions, 18 twists.
+- **Hook:** “Sixteen words. Four secret connections. Twist the plot before they do.”
+- **Play:** Three boards. Each board shuffles sixteen words hiding four groups of four (labels like `___ LIGHT` or `FIRE ___`). On your turn, tap four words and lock the group. A correct group scores and is removed; a wrong guess leaves the board intact. **The turn always passes**, right or wrong, and the board runs on a **90-second** clock.
+- **Scoring:** Correct group **+2** to the locker; wrong guess **+1** to the rival. When the clock dies, remaining groups are revealed with no points. Three boards; most points wins, ties are draws.
+- **Phone’s job — The Board:** shuffles the sixteen words, validates every four-word lock against the hidden solution, removes solved groups, runs the 90s clock and scores right/wrong locks. Phone-o-meter **5/5 — Held for the whole puzzle**.
+- **Content:** 12 boards / 48 hand-built groups with deliberate red herrings (e.g. SUN · MOON · DAY · SPOT under `___ LIGHT` alongside TEDDY and POLAR under “Bears” on the same board).
 
-### 03 · Morph — *word morphing*
+### 03 · Morph — *word ladder duel*
 
-- **Hook:** “Change one letter. Reach your word first. Don’t hand them the win.”
-- **Play:** Shared chain of four-letter words. Each turn, change exactly one letter to make a real word. Each player has a different target; land on yours to win the round. Land on theirs and they win. No repeats.
-- **Scoring:** 3 rounds, 1 point each.
-- **Phone’s job — The Ref:** start word, both targets, 25-second turn clock, round wins.
-- **Phone-o-meter:** 2/5 — *Mostly face-down*.
-- **Content:** 28 curated puzzles where both targets are reachable in 3–5 everyday-word steps and never one letter apart (e.g., COLD → WARM / FIRE, BOOK → DOOR / FORK, SHIP → GROW / FROG).
+- **Hook:** “One letter. One word. Reach your target before they reach theirs.”
+- **Play:** Three rounds. Each round starts with a four-letter word and a public target for each player, both 3–5 single-letter steps away and never adjacent to the start or each other. The active player types a real four-letter word that changes **exactly one letter in place**. A valid morph replaces the word in play and passes the **20-second** turn. No word may repeat in a round.
+- **Scoring:** Reaching your own target is **+2**. Typing the rival’s target gifts them the round (+2). A timeout, tapping “Stuck”, or **three rejected words in a turn** loses the round (+2 to the rival). Three rounds of 2 points cannot tie: 6–0, 4–2, 2–4 or 0–6.
+- **Phone’s job — The Ref:** shows the start word and both public targets, validates length, dictionary membership, single-position difference, repeats and three-strike fumbles in real time, runs the turn clock and round score. Phone-o-meter **4/5 — Typed, validated, timed**.
+- **Content:** 52 BFS-generated puzzles over a 2,380-word four-letter deck (ENABLE1 ∩ 50k frequency + modern supplement). Rejected words are counted, not silently ignored.
 
 ### 04 · Straight Face — *bluff & detect*
 
-- **Hook:** “A word nobody knows. A definition nobody can question. Sell it like you mean it.”
-- **Play:** One player (Spinner) sees a real obscure word and its true meaning, then secretly locks in **Tell the truth** or **Spin a lie**. They deliver a definition and answer up to two questions. The other player (Sleuth) calls “It’s true” or “Pure fiction” inside 60 seconds.
-- **Scoring:** Correct Sleuth = +2; fooled Sleuth = +2 for Spinner. 4 rounds (2 in each role). Tied after 4 triggers a coin-toss sudden-death round.
-- **Phone’s job — The Vault:** hides the word, locks in truth/lie before the pitch (no retroactive cheating), runs the 60-second clock, reveals the truth and awards points.
-- **Phone-o-meter:** 3/5 — *Pass once per round*.
-- **Content:** 60 real obscure English words with verified, readable definitions (gongoozler, velleity, ultracrepidarian, sesquipedalian, …).
+- **Hook:** “A ridiculous word. One forged definition. Can they spot the fake?”
+- **Play:** Four base rounds, two as Spinner and two as Sleuth. The Spinner sees the real obscure word, its part of speech and its true meaning, then has **45 seconds** to type an original fake definition (at least 3 words and 12 characters, cannot include the secret word or copy the real definition). The phone shuffles the real and fake definitions as A/B and passes to the Sleuth, who has **20 seconds** to lock which is real.
+- **Scoring:** Sleuth picks the true definition: **Sleuth +2**. Sleuth picks the bluff: **Spinner +2**. Spinner freezes at 45s: Sleuth +2. Sleuth freezes at 20s: Spinner +2. Tied 4–4 after four rounds triggers **sudden death** with a fresh word and a coin-toss Spinner; +2 decides the duel.
+- **Phone’s job — The Vault:** shows the word and truth to the Spinner only, validates and stores the typed lie, shuffles both definitions, runs both clocks and reveals the truth, the bluff, both picks and the maths. Phone-o-meter **4/5 — Typed lies, timed verdict**.
+- **Content:** 60 verified obscure English words with definitions (gongoozler, velleity, ultracrepidarian, bumbledom, …); the lies are live-written each round.
 
 ### 05 · Forbidden — *taboo clue sprint*
 
 - **Hook:** “Describe the word. Just don’t say the word — or the three words everyone reaches for first.”
-- **Play:** 4 turns of 60 seconds, two per player. Clue-Giver holds the phone and describes the target word without saying it or its three banned words (no spelling, “sounds like”, gestures). Guesser shouts answers. Got it = +1, Skip = fresh card.
-- **Scoring:** Total correct guesses across 4 turns; highest wins. “End turn early” is available for pacing/tests.
-- **Phone’s job — Card dealer:** 120-card deck, 60-second clock, live count, skip count.
-- **Phone-o-meter:** 5/5 — *Held for clues*.
-- **Content:** 120 cards with curated banned-word triples.
+- **Play:** Four turns of **45 seconds**, two per player. The Clue-Giver holds the phone and describes each target without saying it, any of its three banned words, spelling, rhymes or hand signals. “Got it! +1” deals the next card; “Skip” deals a fresh card and is capped at **three skips per turn**; the timer ends the turn automatically. “End turn early” is available for pacing.
+- **Scoring:** +1 per correct card. Highest total after four turns wins; a tie is a draw.
+- **Phone’s job — Card dealer:** deals the harder deck, runs the 45-second clock, counts points and enforces the three-skip limit. Phone-o-meter **5/5 — Held for clues**.
+- **Content:** 153 cards — the original 120 plus 33 harder late-night prompts (NOSTALGIA, DOOMSCROLLING, MIDLIFE CRISIS, BAD HAIR DAY, GROUP PROJECT, …).
 
-### 06 · Read My Mind — *deduction*
+### 06 · Read My Mind — *deduction duel*
 
-- **Hook:** “They’re thinking of something. Ten yes-or-no questions and 90 seconds to crack it.”
-- **Play:** The Keeper privately peeks at a secret word + its category, announces the category, and may swap once. The Reader asks up to 10 yes/no questions (tap +1 after each; guesses count). On the 10th question or when 90 seconds expire, the Reader gets one final guess.
-- **Scoring:** +2 per round; 4 rounds alternating roles.
-- **Phone’s job — The Vault:** secret card, question tally, 90-second clock, final-guess prompt, scoring.
-- **Phone-o-meter:** 2/5 — *One peek, then tally*.
-- **Content:** 80 secrets across Animal, Object, Place, Food or drink, Job (16 each).
+- **Hook:** “Ten suspects. Five questions. Sixty seconds to read their mind.”
+- **Play:** Four base rounds, alternating Keeper. The Keeper peeks at a secret word and its category, announces the category, and passes the phone. The Reader sees ten suspects plus 12–14 yes/no question chips. They may tap up to **five** question chips; the app answers each one from the secret’s truth table, logs it, and automatically strikes out every suspect that contradicts an answer. The Reader may accuse at any time by selecting a surviving suspect and locking it.
+- **Scoring:** Reader locks the secret: **Reader +2**. Wrong accusation, or the **60-second** clock expires with no selected suspect: **Keeper +2**. Tied 4–4 after four rounds triggers **sudden death** with a fresh secret and a coin-toss Keeper.
+- **Phone’s job — The Question Board:** hides the secret from the Reader, knows every answer, answers the chips, eliminates impossible suspects, runs the five-question cap and 60s clock, and judges the accusation. Phone-o-meter **5/5 — Held while deducing**.
+- **Content:** 4 categories × 10 suspects (Animal; Place; Food & drink; Force of nature) with hand-authored truth tables across 12–14 question chips each. Every game’s optimal decision tree is at most 5 questions deep, so a perfect Reader can always crack it — five questions just leaves no room for sloppy ones.
 
-### 07 · Letter Grab — *category land-grab*
+### 07 · Letter Grab — *word hunt*
 
-- **Hook:** “One letter. Six categories. Grab the easy ones before they’re gone.”
-- **Play:** Each board shows one letter and six category tiles. Players take turns choosing any unclaimed tile, saying an answer starting with the letter, and tapping it to claim (+1). 15 seconds per turn. Passing/timing out passes the turn; two consecutive passes close the board and leave remaining tiles dead.
-- **Scoring:** 3 boards × 6 tiles; most claimed tiles wins.
-- **Phone’s job — Game board:** this is the most screen-forward game: it literally is the board, clock and stamp. A deliberate exception the Phone-o-meter calls out (4/5).
-- **Phone-o-meter:** 4/5 — *The board is the game*.
-- **Content:** 14 pre-validated boards (A, B, C, D, F, G, H, L, M, P, R, S, T, W), each with six categories and at least three natural answers per category.
+- **Hook:** “Sixteen letters. Trace a chain. Grab longer words than your rival before time runs out.”
+- **Play:** Three boards. Each board rolls sixteen standard Boggle-style dice into a fresh 4×4 grid (Q appears as QU and counts as two letters). Players alternate **four turns each**, **15 seconds per turn**. On your turn, tap a chain of touching tiles (sideways, up/down or diagonally; no tile twice in one word) to spell a real 3–8 letter word from the deck, then Grab it. Tap the last tile again or Clear to edit the chain. Pass or timeout burns the turn; two passes in a row end the board immediately.
+- **Scoring:** Words pay by length: 3→1, 4→2, 5→3, 6→4, 7→6, 8→8. Highest total after three boards wins; a tie is a draw.
+- **Phone’s job — The Board:** rolls the dice, renders the grid, traces and validates every word against the 22,432-word deck, rejects repeats, awards length points and runs the 15-second turn clock. Phone-o-meter **5/5 — Held for the whole board**.
+- **Content:** 16-die standard letter set; 22,432-word dictionary of 3–8 letter words (ENABLE1 intersected with the 50k most frequent English words, plus a small hand-picked modern supplement: selfie, emoji, ramen, axolotl, guacamole, …).
 
-### 08 · Frequency — *spectrum guessing*
+### 08 · Frequency — *spectrum mind read*
 
-- **Hook:** “Somewhere on the line between two extremes. One clue. How close can you land?”
-- **Play:** 8 clues, 4 as Tuner each. Tuner sees a spectrum (e.g., Underrated ↔ Overrated) and a secret target 1–10, then says one honest clue (no numbers from the scale). Guesser drags/taps the dial. Reveal shows target vs guess.
-- **Scoring:** Tuner earns 3 for exact, 2 for one away, 1 for two away, else 0.
-- **Phone’s job — The dial:** secret target card, large tactile dial (pointer + keyboard accessible, `role="slider"`), reveal and scoring.
-- **Phone-o-meter:** 3/5 — *Quick peek, big dial*.
-- **Content:** 52 spectra.
+- **Hook:** “A hidden spot on a 1–10 spectrum. One clue. Land the dial.”
+- **Play:** Six clues, three as Tuner each. The Tuner sees a spectrum (e.g. Underrated ↔ Overrated) and a secret target, weighted toward the awkward extremes (1–3 or 8–10) 65% of the time, then says **one spoken clue** out loud (no numbers or “middle”). The Guesser has **20 seconds** to slide the dial and lock it; the dial auto-locks wherever it sits when the clock expires.
+- **Scoring:** Both roles score on the gap. Tuner: 3/2/1 for zero/one/two away, else 0. Guesser: 4/3/2 for the same distances, else 0. Because the Guesser always earns one point more than the Tuner at every scoring distance, intentionally tanking the dial always costs the Guesser more than it denies the Tuner — both players want an accurate read. Highest total after six clues wins; ties are draws.
+- **Phone’s job — The Dial:** hides the target from the Guesser, shows the secret target to the Tuner only, becomes a tactile dial with pointer/keyboard support (`role="slider"`), runs the 20-second lock clock, reveals target/dial/distance and scores both roles. Phone-o-meter **4/5 — Pass, slide, reveal**.
+- **Content:** 52 hand-written spectra.
 
 ---
 
 ## 7. Role of the smartphone — summary
 
-| Game | Phone archetype | Phone-o-meter | Screen during main play | Main verbal behaviour |
+| Game | Phone archetype | Phone-o-meter | Screen during main play | Main human skill |
 | --- | --- | --- | --- | --- |
-| Missing Link | The Ref | 2/5 | Start/targets + turn clock | Rapid word association |
-| Plot Twist | The Vault | 2/5 | Pass-and-peek missions; turn/sentence cue; final guesses | Collaborative storytelling + sneaky listening |
-| Morph | The Ref | 2/5 | Targets + turn clock | Spelling recall + tactical blocking |
-| Straight Face | The Vault | 3/5 | Private word + 60s verdict clock | Improvised definition + interrogation |
-| Forbidden | Card dealer | 5/5 | Held by Clue-Giver showing cards + timer | Fast describing + guessing |
-| Read My Mind | The Vault | 2/5 | One private peek + question tally/clock | Yes/no deduction |
-| Letter Grab | Game board | 4/5 | The board itself + 15s turn clock | Category recall under time pressure |
-| Frequency | The dial | 3/5 | Secret target, then one drag/tap on the dial | Abstract clue-giving + reading a person |
+| Missing Link | The Puzzle | 4/5 | Three clue tiles, answer slots, typed input, 12s ring → 8s steal | Word-link recall + fast spelling |
+| Plot Twist | The Board | 5/5 | 16-word grid, four-tile selection, solved rows, 90s ring | Spot hidden categories and avoid red herrings |
+| Morph | The Ref | 4/5 | Targets, current word tiles, typed morph input, 20s ring, fumble dots | Spelling + word-ladder planning |
+| Straight Face | The Vault | 4/5 | Real word + truth, typed bluff field (45s), shuffled A/B definitions (20s) | Improvised definitions + lie detection |
+| Forbidden | Card dealer | 5/5 | Held by Clue-Giver: card + 45s ring + 3-skip counter | Fast describing + guessing |
+| Read My Mind | The Question Board | 5/5 | Category, question chips, answer log, auto-struck suspect grid, 60s ring | Choosing questions + deduction |
+| Letter Grab | The Board | 5/5 | Rolled 4×4 letter grid, traced chain bar, claims strip, 15s ring | Word spotting + spatial chain planning |
+| Frequency | The Dial | 4/5 | Secret target peek, tactile 1–10 dial, 20s ring, dual-role awards | Abstract clue-giving + reading a person |
 
 **Phone principles**
 - One device, pass-and-play, in the same room.
-- Every secret is behind an explicit pass screen with “eyes off the screen” instructions.
-- No free-text entry during games. The only inputs are names at setup and tap/drag controls.
-- All timers are timestamp-based (`performance.now`) and freeze when phases change.
-- No internet, no analytics, no accounts; content is bundled; service worker precaches the app shell.
+- Every secret is behind an explicit pass screen with “eyes off the screen” instructions: Spinner word, Sleuth definitions, Keeper secret, Tuner target, Forbidden cards.
+- Text entry is limited to in-game answers (Missing Link, Morph, Straight Face bluff) and setup names; everything else is tap, slider drag or timer-driven. Missing Link and Morph answers and Straight Face lies are validated/stored by the app; no free-form chat or keyboards mid-turn beyond one answer.
+- All timers are timestamp-based (`performance.now`) and stop when their phase changes; dials auto-lock and guesses auto-resolve on timeout.
+- No internet, no analytics, no accounts; content and dictionary are bundled; the service worker precaches the app shell.
 
 ---
 
 ## 8. Flow & screens
 
 1. **Welcome** (`WelcomeScreen`) — brand, hero, mascot face-off with speech bubbles, two coloured player tiles with name inputs, swap corners, lime CTA, sun-strip ticker.
-2. **Home** (`HomeScreen`) — nav score pill, audio toggle + settings; hero with headline “Choose your chaos.”, **Surprise me** (Duel-o-matic), How it works link, mascot face-off; Tonight’s Scoreboard; 8 game pods; bright Rules-of-the-Rumble panel; footer.
+2. **Home** (`HomeScreen`) — nav score pill, audio toggle + settings; hero with headline “Choose your chaos.”, **Surprise me** (Duel-o-matic), How it works link, mascot face-off; Tonight’s Scoreboard; 8 game pods with the new duel hooks; house-rules panel (“The phone is the arena. The grudges are yours.”); footer.
 3. **Dialogs** (`Dialog`) — Duel-o-matic, edit players (with Music / SFX / Haptics switches), reset tonight, quit in-game (with the same switches).
 4. **Briefing** (`BriefingScreen`) — gradient hero, rival chips, gist, 3-step how-it-plays, cheat-sheet example, how-to-win gradient banner, Ref’s job + Phone-o-meter + duties, house rules, sticky CTA dock.
 5. **Game chrome** (`GameFrame`) — glass close button, game title + round meta, blob score bug, ambient glow specific to the game, floating bubbles.
-6. **Game stages** — shared handoff, turn panel, timer ring, round result, score chips, plus game-specific compositions.
+6. **Game stages** — shared handoff, turn panel, timer ring, round result and score chips, plus game-specific typed inputs (Missing Link, Morph, Straight Face), the Plot Twist group grid, Read My Mind’s question/suspect board, Letter Grab’s traced 4×4 letter grid, Frequency’s dial, and Forbidden’s card deck.
 7. **Result** (`ResultScreen`) — spotlight showtime, winner blob + crown, draw state with twin smug blobs, player tiles with mascot moods, final scores, note about tonight’s pot, Run it back / Back to the lineup, confetti.
 
 Navigation uses History state with `popstate` support; replacing screens on exit prevents accidentally re-entering old games. Toasts are avoided in favour of clear inline state.
@@ -309,18 +303,19 @@ Squabble/
 │  │  ├─ AudioControls.tsx    header AudioButton + Music/SFX/Haptics AudioSettings
 │  │  ├─ Button.tsx / Dialog.tsx / Confetti.tsx / TimerRing.tsx / Icons.tsx / Ticker.tsx
 │  ├─ data/
-│  │  ├─ games.ts             game metadata, copy, colours, Phone-o-meter data
-│  │  ├─ missingLink.ts       56 pairs
-│  │  ├─ plotTwist.ts         20 scenes / 44 missions / 18 twists
-│  │  ├─ morph.ts             28 validated puzzles
-│  │  ├─ straightFace.ts      60 real words + definitions
-│  │  ├─ forbidden.ts         120 cards
-│  │  ├─ readMyMind.ts        5 categories × 16 secrets
-│  │  ├─ letterGrab.ts        14 validated boards
+│  │  ├─ games.ts             game metadata, copy, colours, Phone-o-meter data (v1.2 rules)
+│  │  ├─ wordList.ts          22,432-word dictionary (3-8 letters) + 2,380 four-letter set
+│  │  ├─ missingLink.ts       64 phrase-link puzzles
+│  │  ├─ plotTwist.ts         12 boards / 48 hidden groups
+│  │  ├─ morph.ts             52 BFS-generated ladders
+│  │  ├─ straightFace.ts      60 obscure words + definitions
+│  │  ├─ forbidden.ts         153 taboo cards
+│  │  ├─ readMyMind.ts        4 categories × 10 suspects with truth-table questions
+│  │  ├─ letterGrab.ts        16 Boggle dice + scoring helpers
 │  │  └─ frequency.ts         52 spectra
-│  ├─ games/                  8 self-contained state machines (hooks + render, SFX/haptics beats)
+│  ├─ games/                  8 self-contained state machines (hooks + render, typed/tapped input, SFX/haptics beats)
 │  ├─ lib/                    types, random utils (+haptic bridge), storage, timestamp countdown, audio.ts engine
-│  └─ styles/                 base.css (tokens/atoms/mascots/audio/animations), app.css (screens/chrome), games.css (game art)
+│  └─ styles/                 base.css (tokens/atoms/mascots/audio/animations), app.css (screens/chrome), games.css (game art + v1.2 duels)
 ├─ public/                    icon.svg, favicon.svg, icons/* (PWA)
 ├─ scripts/                   icons.mjs, android-assets.mjs, smoke.mjs, shoot.mjs
 ├─ android/                   Capacitor 9 native Android shell (generated, custom icons/splash)
@@ -328,11 +323,12 @@ Squabble/
 └─ vite.config.ts             React + vite-plugin-pwa manifest/workbox
 ```
 
-- **Stack:** React 19, TypeScript 5.9, Vite 7, vite-plugin-pwa (Workbox), Capacitor 9 (Android), Fontsource fonts (Bagel Fat One Latin, Fredoka Variable).
-- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (~21 entries, ~795 KB).
+- **Stack:** React 19, TypeScript 5.9, Vite 7, vite-plugin-pwa (Workbox), Capacitor 9 (Android, App, Haptics), Fontsource fonts (Bagel Fat One Latin, Fredoka Variable).
+- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (21 entries, 1005.68 KiB including the bundled word deck).
 - **State:** pure local React state + `localStorage` (`squabble.session.v1` for names/scores/history, `squabble.audio.v1` for Music/SFX/Haptics). No network calls at runtime.
+- **Content pipeline:** the word deck (`src/data/wordList.ts`) is generated offline from ENABLE1 intersected with the 50k most frequent English words plus a small hand-picked modern supplement (22,432 words, 3–8 letters; 2,380 four-letter words). Morph puzzles are BFS-generated over that deck so both targets are always 3–5 legal steps apart and never adjacent to start or each other. Missing Link, Plot Twist, Read My Mind and Frequency content are hand-authored; Forbidden and Straight Face were extended in place.
 - **Audio/haptics:** `src/lib/audio.ts` is a dependency-free singleton engine — lazy `AudioContext`, master/SFX/music gains, scheduled 8-bar score loop, 23 SFX voices, visibility/app-state suspend/resume, `@capacitor/haptics` bridge with `navigator.vibrate` fallback, and a `useSyncExternalStore` settings hook. `src/components/AudioControls.tsx` renders the header mute button and the three-way settings panel.
-- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every game, including drag tests on Frequency, swap/verdict flow in Read My Mind, 4–4 sudden death in Straight Face, draw states, score recording, and back-to-home checks. 8/8 games pass cleanly with zero console errors. Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, and `squabble:back` closes dialogs/toggles the quit prompt.
+- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every new duel end to end: typed Missing Link solves, wrong guesses and steals; Plot Twist group locks and penalties; Morph dictionary-BFS solves, invalid-word rejection and fumbles; Straight Face typed bluff, validation error, shuffle selection, 4–4 sudden death; Forbidden skip cap and scoring; Read My Mind question chips, auto-elimination, correct/incorrect accusations and sudden death; Letter Grab real adjacency-path words against the dictionary, claims and early double-pass board closes; Frequency dial drags with both role awards checked against distances. 8/8 games pass cleanly with zero console errors. Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, `squabble:back` closes dialogs/toggles the quit prompt, and no screen overflows horizontally from 320px to 1366px.
 
 ---
 
@@ -350,26 +346,26 @@ The native Android shell is generated with Capacitor (`android/`), branded with 
 
 ### Built artifact
 
-`releases/Squabble-v1.1-debug.apk` — 6.87 MB (7,203,230 bytes)
+`releases/Squabble-v1.2-debug.apk` — 6.95 MB (7,287,326 bytes)
 
 | Property | Value |
 | --- | --- |
 | Package | `games.squabble.app` |
 | Label | Squabble |
-| Version | 1.1 (versionCode 2) |
+| Version | 1.2 (versionCode 3) |
 | minSdk / targetSdk / compileSdk | 26 / 37 / 37 |
 | Permissions | `INTERNET`, `VIBRATE` |
 | Orientation | Portrait |
 | Signing | Android debug certificate; APK Signature Scheme v2 verified with `apksigner` |
 | Launch activity | `games.squabble.app.MainActivity` |
-| SHA-256 | `21BC17F8F93C7DBE9D352C954E33B456E4A45DE05F9F75767DA7D0BBE5C8C336` |
+| SHA-256 | `2D1809B277A1A7E32ADAE1C65BAEC63CED563AE5C9178823C1571642B1865A1F` |
 
-Toolchain used: Temurin JDK 21.0.13, Android SDK command-line tools 24.0 (build 17093898), `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools` 37.0.3, Gradle 9.8.2, AGP 9.4.1. `gradlew.bat assembleDebug` completed with `BUILD SUCCESSFUL`. `aapt` confirms the manifest/launcher activity/label and `apksigner` confirms a valid v2 signature; the APK contains the complete `assets/public` web bundle.
+Toolchain used: Temurin JDK 21.0.13, Android SDK command-line tools 24.0 (build 17093898), `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools` 37.0.3, Gradle 9.8.2, AGP 9.4.1. `gradlew.bat assembleDebug` completed with `BUILD SUCCESSFUL`. `aapt` confirms the manifest/launcher activity/label and `apksigner` confirms a valid v2 signature; the APK contains the complete `assets/public` web bundle (`index-CFAZXy-M.js`, 599,016 bytes, including the 22,432-word deck and all eight new game engines).
 
 The APK is debug-signed for direct sideloading/testing:
 
 ```bash
-adb install -r releases/Squabble-v1.1-debug.apk
+adb install -r releases/Squabble-v1.2-debug.apk
 ```
 
 For Play Store distribution, configure a release signing key and run `gradlew.bat assembleRelease` / `bundleRelease`.

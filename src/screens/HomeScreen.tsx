@@ -232,8 +232,8 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
               Choose your <span className="txt-sun">chaos.</span>
             </h1>
             <p className="home-hero__lede">
-              Eight ridiculous word games, one long-suffering phone, and two players who really
-              should know better. Pick a card, read the rules, start talking.
+              Eight ridiculous word duels, one long-suffering phone, and two players who really
+              should know better. Pick a pod, skim the rules and start something.
             </p>
             <div className="home-hero__actions">
               <Button variant="accent" size="lg" onClick={runRoulette} icon={<IconShuffle size={20} />}>
@@ -376,13 +376,13 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
               <IconBolt size={14} /> House rules
             </span>
             <h2 className="how__title">
-              The phone is the <span className="how__highlight">referee.</span>
+              The phone is the <span className="how__highlight">arena.</span>
               <br />
-              Not the toy.
+              The grudges are yours.
             </h2>
             <p className="how__lede">
-              Squabble is built for the bit of game night where everyone talks over each other. The
-              phone deals, times and keeps score — then shuts up and lets you argue.
+              Squabble is built for two rivals sharing one screen. It deals the words, checks the answers,
+              runs the clocks and keeps score — while you type, shout, bluff and argue over every point.
             </p>
           </div>
 
@@ -396,8 +396,8 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
             <article className="how-step">
               <span className="how-step__num">2</span>
               <Blob index={1} mood="think" className="how-step__blob" />
-              <h3>Phone down, mouths open</h3>
-              <p>Pass the phone only when the game says so. Forbidden is the exception — someone has to hold the cards.</p>
+              <h3>Tap, type, argue</h3>
+              <p>Type missing links, trace letter chains, slide the dial or forge a believable lie. Pass the phone only when the game says so.</p>
             </article>
             <article className="how-step">
               <span className="how-step__num">3</span>
@@ -411,7 +411,7 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
             <span>No sign-ups</span>
             <span>No Wi-Fi needed</span>
             <span>No notifications</span>
-            <span>No typing mid-game</span>
+            <span>No ads</span>
             <span>No mercy</span>
           </div>
         </section>
@@ -422,8 +422,8 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
           <BrandMark size={30} />
           <span className="brand__word">SQUABBLE</span>
         </div>
-        <span>A war of words for two · made for talking</span>
-        <span>Working title · v1 prototype</span>
+        <span>A war of words for two · typed, tapped and shouted</span>
+        <span>v1.2 · eight duels, one phone</span>
       </footer>
 
       {/* ---------- Duel-o-matic 3000 ---------- */}

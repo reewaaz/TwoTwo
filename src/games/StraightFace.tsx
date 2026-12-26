@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { GAME_BY_ID } from '../data/games';
 import { BLUFF_WORDS, type BluffWord } from '../data/straightFace';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
-import { pick, sample, vibrate } from '../lib/random';
+import { pick as randomPick, sample, vibrate } from '../lib/random';
 import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
@@ -20,11 +20,15 @@ import { TimerRing } from '../components/TimerRing';
 
 const GAME = GAME_BY_ID['straight-face'];
 const BASE_ROUNDS = 4;
-const PITCH_SECONDS = 60;
-const POINTS_PER_ROUND = 2;
+const LIE_SECONDS = 45;
+const PICK_SECONDS = 20;
+const POINTS = 2;
+const MIN_WORDS = 3;
+const MIN_CHARS = 12;
+const MAX_CHARS = 220;
 
-type Mode = 'truth' | 'lie';
-type Phase = 'cover' | 'secret' | 'handoff' | 'pitch' | 'reveal';
+type Phase = 'cover' | 'secret' | 'handoff' | 'guess' | 'reveal';
+type Slot = 'A' | 'B';
 
 function wordSize(word: string): string {
   const n = word.replace(/-/g, '').length;
@@ -33,205 +37,304 @@ function wordSize(word: string): string {
   return 'clamp(44px, 13vw, 68px)';
 }
 
+const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+function validateFake(value: string, word: BluffWord): string {
+  const trimmed = value.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (trimmed.length < MIN_CHARS || words.length < MIN_WORDS) {
+    return `At least ${MIN_WORDS} words — sell it like a dictionary.`;
+  }
+  if (trimmed.toLowerCase().includes(word.word.toLowerCase())) {
+    return 'Your bluff can’t use the secret word itself.';
+  }
+  if (normText(trimmed) === normText(word.definition)) {
+    return 'That’s the real definition. Invent something better.';
+  }
+  return '';
+}
+
 export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) {
   const [words] = useState<BluffWord[]>(() => sample(BLUFF_WORDS, BASE_ROUNDS + 1));
+  const [firstSpinner] = useState<PlayerIndex>(() => randomPick([0, 1] as PlayerIndex[]));
+  const [suddenSpinner, setSuddenSpinner] = useState<PlayerIndex | null>(null);
   const [round, setRound] = useState(0);
   const [phase, setPhase] = useState<Phase>('cover');
-  const [suddenSpinner, setSuddenSpinner] = useState<PlayerIndex | null>(null);
-  const [mode, setMode] = useState<Mode | null>(null);
-  const [call, setCall] = useState<Mode | null>(null);
+  const [fake, setFake] = useState('');
+  const [error, setError] = useState('');
+  const [optionOrder, setOptionOrder] = useState<[boolean, boolean]>([true, false]);
+  const [forfeited, setForfeited] = useState(false);
+  const [pick, setPick] = useState<Slot | null>(null);
+  const [sleuthPick, setSleuthPick] = useState<Slot | null>(null);
   const [score, setScore] = useState<Score>({ p1: 0, p2: 0 });
-  const [timeUp, setTimeUp] = useState(false);
   const [confetti, setConfetti] = useState(0);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const pickRef = useRef<Slot | null>(null);
+  const resolvedRef = useRef(false);
+  pickRef.current = pick;
 
-  const isSuddenDeath = round >= BASE_ROUNDS;
-  const activeSpinner: PlayerIndex = isSuddenDeath
+  const isSudden = round >= BASE_ROUNDS;
+  const spinner: PlayerIndex = isSudden
     ? (suddenSpinner ?? 0)
-    : ((round % 2 === 0 ? 0 : 1) as PlayerIndex);
-  const sleuth = otherPlayer(activeSpinner);
-  const word = words[round];
+    : round % 2 === 0
+      ? firstSpinner
+      : otherPlayer(firstSpinner);
+  const sleuth = otherPlayer(spinner);
+  const word = words[Math.min(round, words.length - 1)];
   const nameOf = (i: PlayerIndex) => players[i].name;
 
-  const { remaining, progress } = useCountdown(
-    PITCH_SECONDS,
-    phase === 'pitch',
-    () => {
-      setTimeUp(true);
-      sfx('timeup');
-    },
-    `sf-${round}`,
-  );
-
-  const resetForRound = () => {
-    setMode(null);
-    setCall(null);
-    setTimeUp(false);
+  const forfeitRound = () => {
+    if (resolvedRef.current || phase !== 'secret') return;
+    resolvedRef.current = true;
+    setScore((s) => addToScore(s, sleuth, POINTS));
+    setFake('');
+    setForfeited(true);
+    setSleuthPick(null);
+    setPick(null);
+    setError('');
+    setPhase('reveal');
+    sfx('timeup');
+    vibrate(12);
   };
 
-  const openWord = () => {
-    resetForRound();
+  const judge = (choice: Slot | null) => {
+    if (resolvedRef.current || phase !== 'guess') return;
+    resolvedRef.current = true;
+    const pickedReal = choice === null ? false : choice === 'A' ? optionOrder[0] : optionOrder[1];
+    const roundWinner = pickedReal ? sleuth : spinner;
+    setPick(choice);
+    setSleuthPick(choice);
+    setScore((s) => addToScore(s, roundWinner, POINTS));
+    setPhase('reveal');
+    setConfetti((c) => c + 1);
+    vibrate(pickedReal ? 24 : 12);
+    sfx(pickedReal ? 'correct' : 'boing');
+  };
+
+  const { remaining: lieLeft, progress: lieProgress } = useCountdown(
+    LIE_SECONDS,
+    phase === 'secret',
+    forfeitRound,
+    `liar-${round}`,
+  );
+
+  const { remaining: pickLeft, progress: pickProgress } = useCountdown(
+    PICK_SECONDS,
+    phase === 'guess',
+    () => judge(pickRef.current),
+    `pick-${round}`,
+  );
+
+  useEffect(() => {
+    if (phase === 'secret') {
+      const id = window.setTimeout(() => textareaRef.current?.focus(), 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [phase, round]);
+
+  const openSecret = () => {
+    resolvedRef.current = false;
+    setFake('');
+    setError('');
+    setForfeited(false);
+    setPick(null);
+    setSleuthPick(null);
     setPhase('secret');
     vibrate(8);
     sfx('sparkle');
   };
 
-  const chooseMode = (m: Mode) => {
-    setMode(m);
+  const lockFake = () => {
+    if (phase !== 'secret' || resolvedRef.current) return;
+    const problem = validateFake(fake, word);
+    if (problem) {
+      setError(problem);
+      sfx('wrong');
+      vibrate(5);
+      textareaRef.current?.focus();
+      return;
+    }
+    setFake(fake.trim());
+    setOptionOrder(Math.random() < 0.5 ? [true, false] : [false, true]);
+    setError('');
     setPhase('handoff');
     vibrate(10);
+    sfx('confirm');
+  };
+
+  const startGuess = () => {
+    resolvedRef.current = false;
+    setPick(null);
+    setError('');
+    setPhase('guess');
+    vibrate(8);
     sfx('pop');
   };
 
-  const startPitch = () => {
-    setTimeUp(false);
-    setPhase('pitch');
-    vibrate(8);
-    sfx('riser');
+  const resetForNextRound = () => {
+    resolvedRef.current = false;
+    setFake('');
+    setError('');
+    setForfeited(false);
+    setPick(null);
+    setSleuthPick(null);
   };
 
-  const judge = (verdict: Mode) => {
-    if (!mode) return;
-    const sleuthCorrect = verdict === mode;
-    const winner = sleuthCorrect ? sleuth : activeSpinner;
-    setScore((s) => addToScore(s, winner, POINTS_PER_ROUND));
-    setCall(verdict);
-    setPhase('reveal');
-    setConfetti((c) => c + 1);
-    vibrate(24);
-    sfx(sleuthCorrect ? 'correct' : 'boing');
-  };
-
-  const advanceFromReveal = () => {
-    if (isSuddenDeath) {
-      onFinish(score);
-      return;
-    }
-    if (round >= BASE_ROUNDS - 1) {
-      if (score.p1 === score.p2) {
-        setSuddenSpinner(pick([0, 1] as PlayerIndex[]));
-        setRound(BASE_ROUNDS);
-        resetForRound();
-        setPhase('cover');
-        sfx('twist');
-        return;
-      }
-      onFinish(score);
-      return;
-    }
+  const nextRound = () => {
+    resetForNextRound();
     setRound((r) => r + 1);
-    resetForRound();
     setPhase('cover');
   };
 
-  const meta = isSuddenDeath ? 'Sudden death' : `Round ${round + 1} of ${BASE_ROUNDS}`;
-  const sleuthCorrect = call !== null && mode !== null && call === mode;
-  const roundWinner: PlayerIndex | null = call === null ? null : sleuthCorrect ? sleuth : activeSpinner;
+  const startSuddenDeath = () => {
+    resetForNextRound();
+    setSuddenSpinner(randomPick([0, 1] as PlayerIndex[]));
+    setRound(BASE_ROUNDS);
+    setPhase('cover');
+    sfx('twist');
+  };
 
-  const outcomeTitle = (() => {
-    if (mode === null || call === null) return '';
-    if (mode === 'truth' && call === 'truth') return 'The truth, and they bought it.';
-    if (mode === 'truth' && call === 'lie') return 'The truth — and nobody believed a word.';
-    if (mode === 'lie' && call === 'lie') return 'A beautiful lie, busted.';
-    return 'A beautiful lie, swallowed whole.';
-  })();
+  const finishOrAdvance = () => {
+    if (isSudden) {
+      onFinish(score);
+      return;
+    }
+    if (round === BASE_ROUNDS - 1) {
+      if (score.p1 === score.p2) {
+        startSuddenDeath();
+      } else {
+        onFinish(score);
+      }
+      return;
+    }
+    nextRound();
+  };
 
-  const outcomeSub = (() => {
-    if (mode === null || call === null) return '';
-    if (sleuthCorrect) return `${nameOf(sleuth)} read that like a cheap cereal box.`;
-    return `${nameOf(activeSpinner)} played ${nameOf(sleuth)} like a fiddle.`;
-  })();
+  const meta = isSudden ? 'Sudden death' : `Round ${round + 1} of ${BASE_ROUNDS}`;
+  const lastBaseRound = round === BASE_ROUNDS - 1;
+  const tiedAfterBase = lastBaseRound && score.p1 === score.p2;
+  const nextLabel = isSudden
+    ? 'See final score'
+    : lastBaseRound
+      ? tiedAfterBase
+        ? 'Tied — sudden death!'
+        : 'See final score'
+      : `Next: round ${round + 2}`;
+
+  const realIsA = optionOrder[0];
+  const defA = realIsA ? word.definition : fake || '— no bluff submitted —';
+  const defB = realIsA ? fake || '— no bluff submitted —' : word.definition;
+  const sleuthPickedReal = sleuthPick === null ? null : sleuthPick === 'A' ? realIsA : !realIsA;
+  const roundWinner: PlayerIndex = forfeited
+    ? sleuth
+    : sleuthPickedReal === true
+      ? sleuth
+      : spinner;
 
   return (
     <GameFrame game={GAME} meta={meta} players={players} p1={score.p1} p2={score.p2} onQuit={onQuit}>
       {phase === 'cover' && (
         <div className="stage-stack stage-center">
-          <div className={`handoff handoff--${activeSpinner}`}>
+          <div className={`handoff handoff--${spinner}`}>
             <div className="handoff__eyebrow eyebrow">
-              {isSuddenDeath ? (
+              {isSudden ? (
                 <>
                   <IconSparkle size={15} /> Sudden death · tied at {score.p1}–{score.p2}
                 </>
               ) : (
                 <>
-                  <IconEye size={15} /> Round {round + 1} of {BASE_ROUNDS}
+                  <IconEye size={15} /> Round {round + 1} of {BASE_ROUNDS} · Spinner’s eyes only
                 </>
               )}
             </div>
-            <div className={`handoff__avatar player--${activeSpinner}`}>
-              <PlayerAvatar player={players[activeSpinner]} index={activeSpinner} size={72} mood="happy" />
+            <div className={`handoff__avatar player--${spinner}`}>
+              <PlayerAvatar player={players[spinner]} index={spinner} size={72} mood="happy" />
             </div>
             <h2 className="handoff__title">
-              Pass the phone to <span className={`player-text--${activeSpinner}`}>{nameOf(activeSpinner)}</span>.
+              Pass the phone to <span className={`player-text--${spinner}`}>{nameOf(spinner)}</span>.
             </h2>
             <p className="handoff__body">
-              {isSuddenDeath ? (
-                <>
-                  One word. One verdict. Winner takes the duel. The coin toss says <strong>{nameOf(activeSpinner)}</strong> spins
-                  and <strong>{nameOf(sleuth)}</strong> sleuths. {nameOf(sleuth)}, look away.
-                </>
-              ) : (
-                <>
-                  <strong>{nameOf(activeSpinner)}</strong> is the Spinner; <strong>{nameOf(sleuth)}</strong> is the Sleuth.
-                  Only the Spinner gets to see the word — {nameOf(sleuth)}, eyes off the screen.
-                </>
-              )}
+              <strong>{nameOf(spinner)}</strong> is the Spinner and writes the bluff. <strong>{nameOf(sleuth)}</strong>{' '}
+              is the Sleuth and has to spot the real definition between two. No peeking, {nameOf(sleuth)}.
             </p>
-            <Button variant="accent" size="lg" onClick={openWord} icon={<IconEye size={19} />}>
-              I’m {nameOf(activeSpinner)} — show my word
+            <Button variant="accent" size="lg" onClick={openSecret} icon={<IconEye size={19} />}>
+              I’m {nameOf(spinner)} — show my word
             </Button>
           </div>
         </div>
       )}
 
       {phase === 'secret' && (
-        <div className="stage-stack stage-center sf-secret">
-          <div className={`sf-word-card sf-word-card--${activeSpinner}`}>
-            <div className="sf-word-card__top">
+        <div className="stage-stack stage-center face-secret">
+          <div className={`face-word-card face-word-card--${spinner}`}>
+            <div className="face-word-card__top">
               <span className="eyebrow">
-                <IconEye size={14} /> For {nameOf(activeSpinner)}’s eyes only
+                <IconEye size={14} /> For {nameOf(spinner)}’s eyes only
               </span>
-              <span className="sf-word-card__count">
-                Word {String(round + 1).padStart(2, '0')}
+              <span className="face-word-card__count">
+                {isSudden ? 'Sudden death word' : `Word ${round + 1}`}
               </span>
             </div>
-            <h2 className="sf-word" style={{ fontSize: wordSize(word.word) } as CSSProperties}>
+            <h2 className="face-word" style={{ fontSize: wordSize(word.word) } as CSSProperties}>
               {word.word}
             </h2>
-            <span className="sf-pos">{word.partOfSpeech}</span>
-            <div className="sf-meaning">
-              <span className="sf-meaning__label">Real meaning</span>
+            <span className="face-pos">{word.partOfSpeech}</span>
+            <div className="face-truth">
+              <span className="face-truth__label">
+                <IconCheck size={14} /> The real meaning
+              </span>
               <p>{word.definition}</p>
             </div>
           </div>
 
-          <div className="sf-choice">
-            <div className="turn-callout turn-callout--round">
-              <span className="eyebrow">Your move, {nameOf(activeSpinner)}</span>
-              <h2 className="stage-title">Truth… or a magnificent lie?</h2>
-              <p className="stage-body">
-                Either way, you have to sound like a dictionary. Your choice stays locked until the big reveal.
+          <div className={`face-write ${error ? 'is-error' : ''}`}>
+            <div className="face-write__head">
+              <div>
+                <span className="eyebrow">
+                  <IconBolt size={14} /> Now forge a convincing lie
+                </span>
+                <p className="face-write__hint">
+                  Write a different meaning for <strong>{word.word}</strong>. Sell it like you’ve known it for years.
+                </p>
+              </div>
+              <TimerRing remaining={lieLeft} total={LIE_SECONDS} size={74} stroke={7} />
+            </div>
+            <textarea
+              ref={textareaRef}
+              className="g-textarea"
+              value={fake}
+              onChange={(e) => {
+                setFake(e.target.value.slice(0, MAX_CHARS));
+                if (error) setError('');
+              }}
+              placeholder="e.g. A small brass instrument used to measure how much tea is left in a pot."
+              rows={3}
+              maxLength={MAX_CHARS}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Your fake definition"
+              aria-invalid={Boolean(error)}
+            />
+            <div className="face-write__meta">
+              <span className={fake.length < MIN_CHARS ? 'is-warning' : ''}>
+                {fake.trim().split(/\s+/).filter(Boolean).length} words · {fake.length}/{MAX_CHARS}
+              </span>
+              <span>Don’t use the secret word.</span>
+            </div>
+            {error && (
+              <p className="g-feedback is-error" role="alert">
+                {error}
               </p>
-            </div>
-            <div className="sf-choice__buttons">
-              <button type="button" className="sf-mode sf-mode--truth" onClick={() => chooseMode('truth')}>
-                <span className="sf-mode__icon">
-                  <IconCheck size={22} />
-                </span>
-                <span className="sf-mode__text">
-                  <strong>Tell the truth</strong>
-                  <em>Use the real meaning. Sell it like you invented it.</em>
-                </span>
-              </button>
-              <button type="button" className="sf-mode sf-mode--lie" onClick={() => chooseMode('lie')}>
-                <span className="sf-mode__icon">
-                  <IconBolt size={22} />
-                </span>
-                <span className="sf-mode__text">
-                  <strong>Spin a lie</strong>
-                  <em>Make something up. Commit to it completely.</em>
-                </span>
-              </button>
-            </div>
+            )}
+            <Button variant="accent" size="lg" full type="button" onClick={lockFake} icon={<IconCheck size={19} />}>
+              Lock my bluff — pass to {nameOf(sleuth)}
+            </Button>
+          </div>
+          <p className="stage-footnote">Take too long and you freeze — {nameOf(sleuth)} takes the points.</p>
+          <div className="timer-progress" style={{ transform: `scaleX(${lieProgress})` }} aria-hidden />
+          <div className="sr-only" aria-live="polite">
+            {Math.ceil(lieLeft)} seconds left
           </div>
         </div>
       )}
@@ -240,7 +343,7 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
         <div className="stage-stack stage-center">
           <div className={`handoff handoff--${sleuth}`}>
             <div className="handoff__eyebrow eyebrow">
-              <IconCheck size={15} /> Locked in · {nameOf(activeSpinner)}’s plan is sealed
+              <IconCheck size={15} /> Bluff locked · {nameOf(spinner)}’s two definitions are ready
             </div>
             <div className={`handoff__avatar player--${sleuth}`}>
               <PlayerAvatar player={players[sleuth]} index={sleuth} size={72} mood="happy" />
@@ -249,127 +352,186 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
               Pass the phone to <span className={`player-text--${sleuth}`}>{nameOf(sleuth)}</span>.
             </h2>
             <p className="handoff__body">
-              {nameOf(activeSpinner)} has seen the word and locked in the truth… or a lie. {nameOf(sleuth)}’s job is
-              simple: hear the definition, ask up to two questions, and work out which one it is.
+              One of these definitions is the real dictionary meaning of <strong>{word.word}</strong>. The other is{' '}
+              {nameOf(spinner)}’s invention. You get {PICK_SECONDS} seconds to call it.
             </p>
-            <Button variant="accent" size="lg" onClick={startPitch} icon={<IconEye size={19} />}>
-              I’m {nameOf(sleuth)} — let’s hear it
+            <Button variant="accent" size="lg" onClick={startGuess} icon={<IconEye size={19} />}>
+              I’m {nameOf(sleuth)} — let me judge
             </Button>
           </div>
         </div>
       )}
 
-      {phase === 'pitch' && (
-        <div className="stage-stack stage-center sf-pitch">
-          <div className={`turn-panel turn-panel--${sleuth} sf-pitch__judge`}>
+      {phase === 'guess' && (
+        <div className="stage-stack stage-center face-guess">
+          <div className={`turn-panel turn-panel--${sleuth} face-turn`}>
             <div className="turn-panel__who">
-              <PlayerAvatar player={players[sleuth]} index={sleuth} size={52} />
+              <PlayerAvatar player={players[sleuth]} index={sleuth} size={46} />
               <div>
-                <span className="eyebrow">Your verdict, {nameOf(sleuth)}</span>
-                <h2 className="turn-panel__name">True… or fiction?</h2>
+                <span className="eyebrow">Your call, {nameOf(sleuth)}</span>
+                <h2 className="turn-panel__name">Which one is real?</h2>
               </div>
             </div>
-            <TimerRing remaining={remaining} total={PITCH_SECONDS} size={96} />
+            <TimerRing remaining={pickLeft} total={PICK_SECONDS} size={78} stroke={7} />
           </div>
 
-          <p className="stage-body stage-body--center">
-            {nameOf(sleuth)}, hear the word and definition from {nameOf(activeSpinner)}. Ask up to <strong>two questions</strong>,
-            then call it. Definition, questions and verdict all happen inside the minute.
+          <div className="face-guess__word">
+            <span className="eyebrow">The word is</span>
+            <strong>{word.word}</strong>
+            <em>{word.partOfSpeech}</em>
+          </div>
+
+          <div className="face-options" role="group" aria-label="Two definitions">
+            {(['A', 'B'] as Slot[]).map((slot) => {
+              const text = slot === 'A' ? defA : defB;
+              const isPicked = pick === slot;
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  className={`face-option ${isPicked ? 'is-picked' : ''}`}
+                  onClick={() => {
+                    setPick(slot);
+                    sfx('pop');
+                    vibrate(6);
+                  }}
+                  aria-pressed={isPicked}
+                >
+                  <span className="face-option__badge">{slot}</span>
+                  <span className="face-option__text">{text}</span>
+                  <span className="face-option__mark" aria-hidden>
+                    {isPicked ? <IconCheck size={18} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Button
+            variant="accent"
+            size="lg"
+            full
+            onClick={() => judge(pick)}
+            disabled={pick === null}
+            iconRight={<IconArrowRight size={20} />}
+          >
+            {pick ? `Lock verdict — ${pick} is real` : 'Pick A or B'}
+          </Button>
+          <p className="stage-footnote">
+            Right call: {nameOf(sleuth)} +{POINTS}. Swallowed the bluff: {nameOf(spinner)} +{POINTS}. {PICK_SECONDS}s on
+            the clock.
           </p>
-
-          {timeUp && (
-            <div className="sf-timeup" role="status">
-              <IconSparkle size={17} /> Time’s up — make your call.
-            </div>
-          )}
-
-          <div className="sf-verdicts">
-            <button type="button" className="verdict-btn verdict-btn--true" onClick={() => judge('truth')}>
-              <span className="verdict-btn__icon">
-                <IconCheck size={30} />
-              </span>
-              <strong>It’s true</strong>
-              <em>That’s the real meaning</em>
-            </button>
-            <button type="button" className="verdict-btn verdict-btn--lie" onClick={() => judge('lie')}>
-              <span className="verdict-btn__icon">
-                <IconX size={30} />
-              </span>
-              <strong>Pure fiction</strong>
-              <em>They made it up</em>
-            </button>
+          <div className="timer-progress" style={{ transform: `scaleX(${pickProgress})` }} aria-hidden />
+          <div className="sr-only" aria-live="polite">
+            {Math.ceil(pickLeft)} seconds left
           </div>
-          <p className="stage-footnote">No calling the dictionary. Trust your gut — or the shifty eyebrows.</p>
-          <div className="timer-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden />
         </div>
       )}
 
-      {phase === 'reveal' && mode !== null && call !== null && roundWinner !== null && (
-        <div className="stage-stack stage-center round-result sf-reveal">
+      {phase === 'reveal' && (
+        <div className="stage-stack stage-center round-result face-reveal">
           <Confetti fire={confetti} />
           <span className="round-result__pill">
-            {isSuddenDeath ? 'Sudden death verdict' : `Round ${round + 1} verdict`}
+            {isSudden ? 'Sudden death verdict' : `Round ${round + 1} verdict`}
           </span>
+          <div className={`winner-burst winner-burst--${roundWinner}`}>
+            <PlayerAvatar player={players[roundWinner]} index={roundWinner} size={78} mood="happy" />
+          </div>
+          <h2 className="round-result__title">
+            {forfeited ? (
+              <>
+                <span className={`player-text--${sleuth}`}>{nameOf(sleuth)}</span> takes the freebie.
+              </>
+            ) : sleuthPickedReal === true ? (
+              <>
+                <span className={`player-text--${sleuth}`}>{nameOf(sleuth)}</span> smelled the lie.
+              </>
+            ) : sleuthPick === null ? (
+              <>
+                <span className={`player-text--${spinner}`}>{nameOf(spinner)}</span> takes the freebie.
+              </>
+            ) : (
+              <>
+                <span className={`player-text--${spinner}`}>{nameOf(spinner)}</span> sold the bluff.
+              </>
+            )}
+          </h2>
+          <p className="stage-body stage-body--center">
+            {forfeited && (
+              <>
+                {nameOf(spinner)} froze and never submitted a bluff. <strong>+{POINTS}</strong> to {nameOf(sleuth)}.
+              </>
+            )}
+            {!forfeited && sleuthPickedReal === true && (
+              <>
+                Called it on definition <strong>{sleuthPick}</strong>. <strong>+{POINTS}</strong> to {nameOf(sleuth)}.
+              </>
+            )}
+            {!forfeited && sleuthPickedReal === false && sleuthPick !== null && (
+              <>
+                Bought definition <strong>{sleuthPick}</strong> hook, line and thesaurus. <strong>+{POINTS}</strong> to{' '}
+                {nameOf(spinner)}.
+              </>
+            )}
+            {!forfeited && sleuthPick === null && (
+              <>
+                {nameOf(sleuth)} froze at the verdict. <strong>+{POINTS}</strong> to {nameOf(spinner)}.
+              </>
+            )}
+          </p>
 
-          <div className="sf-reveal__verdict">
-            <span className={`sf-reveal__badge player--${roundWinner}`}>
-              <IconSparkle size={22} />
-            </span>
-            <h2 className="round-result__title">
-              <span className={`player-text--${roundWinner}`}>{nameOf(roundWinner)}</span> scores +{POINTS_PER_ROUND}!
-            </h2>
-            <p className="sf-reveal__outcome">{outcomeTitle}</p>
-            <p className="stage-body stage-body--center">{outcomeSub}</p>
+          <div className="face-reveal-word">
+            <span className="face-reveal-word__label">The word</span>
+            <strong style={{ fontSize: wordSize(word.word) } as CSSProperties}>{word.word}</strong>
+            <em>{word.partOfSpeech}</em>
           </div>
 
-          <div className="sf-truth-card">
-            <div className="sf-truth-card__head">
-              <span className="eyebrow">The real word</span>
-              <span className="sf-pos sf-pos--dark">{word.partOfSpeech}</span>
-            </div>
-            <div className="sf-truth-card__word">{word.word}</div>
-            <p className="sf-truth-card__def">{word.definition}</p>
-            <div className="sf-truth-card__calls">
-              <div className="sf-call">
-                <span className="sf-call__who">{nameOf(activeSpinner)} chose</span>
-                <strong>{mode === 'truth' ? 'The truth' : 'A lie'}</strong>
-              </div>
-              <div className="sf-call">
-                <span className="sf-call__who">{nameOf(sleuth)} called</span>
-                <strong>
-                  {call === 'truth' ? 'True' : 'Fiction'}
-                  <span className={`sf-call__mark ${sleuthCorrect ? 'is-yes' : 'is-no'}`}>
-                    {sleuthCorrect ? <IconCheck size={14} /> : <IconX size={14} />}
-                  </span>
-                </strong>
-              </div>
-            </div>
+          <div className="face-reveal-defs">
+            {(['A', 'B'] as Slot[]).map((slot) => {
+              const isReal = slot === 'A' ? realIsA : !realIsA;
+              const text = slot === 'A' ? defA : defB;
+              const wasPicked = sleuthPick === slot;
+              return (
+                <article
+                  key={slot}
+                  className={`face-reveal-def ${isReal ? 'is-real' : 'is-fake'} ${wasPicked ? 'is-picked' : ''}`}
+                >
+                  <div className="face-reveal-def__head">
+                    <span className="face-option__badge">{slot}</span>
+                    <span className="face-reveal-def__tag">
+                      {isReal ? (
+                        <>
+                          <IconCheck size={13} /> Real meaning
+                        </>
+                      ) : (
+                        <>
+                          <IconX size={13} /> {nameOf(spinner)}’s bluff
+                        </>
+                      )}
+                    </span>
+                    {wasPicked && <span className="face-reveal-def__pick">{nameOf(sleuth)}’s pick</span>}
+                  </div>
+                  <p>{text}</p>
+                </article>
+              );
+            })}
           </div>
 
           <div className="round-scoreboard">
             {([0, 1] as PlayerIndex[]).map((i) => (
-              <div
-                key={i}
-                className={`round-score-chip player--${i} ${roundWinner === i ? 'is-winner' : ''}`}
-              >
+              <div key={i} className={`round-score-chip player--${i} ${roundWinner === i ? 'is-winner' : ''}`}>
                 <span>{nameOf(i)}</span>
                 <strong key={i === 0 ? score.p1 : score.p2}>{i === 0 ? score.p1 : score.p2}</strong>
               </div>
             ))}
           </div>
 
-          <Button variant="accent" size="lg" onClick={advanceFromReveal} iconRight={<IconArrowRight size={20} />}>
-            {isSuddenDeath
-              ? 'See final score'
-              : round >= BASE_ROUNDS - 1
-                ? score.p1 === score.p2
-                  ? 'Tied — sudden death!'
-                  : 'See final score'
-                : `Next: round ${round + 2}`}
+          <Button variant="accent" size="lg" onClick={finishOrAdvance} iconRight={<IconArrowRight size={20} />}>
+            {nextLabel}
           </Button>
-          {isSuddenDeath && (
+          {isSudden && (
             <p className="stage-footnote">
-              {call === mode ? 'The Sleuth wins the duel.' : 'The Spinner wins the duel.'} What a finish.
+              {sleuthPickedReal === true ? 'The Sleuth wins the duel.' : 'The Spinner wins the duel.'} What a finish.
             </p>
           )}
         </div>

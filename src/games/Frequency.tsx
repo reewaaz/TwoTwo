@@ -10,18 +10,20 @@ import { SPECTRUMS, type Spectrum } from '../data/frequency';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { clamp, pick, sample, vibrate } from '../lib/random';
 import { sfx } from '../lib/audio';
+import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
 import { GameFrame, PlayerAvatar } from '../components/GameFrame';
 import {
   IconArrowRight,
-  IconCheck,
   IconEye,
   IconSparkle,
 } from '../components/Icons';
+import { TimerRing } from '../components/TimerRing';
 
 const GAME = GAME_BY_ID.frequency;
-const TOTAL_CLUES = 8;
+const TOTAL_CLUES = 6;
+const GUESS_SECONDS = 20;
 
 interface Clue extends Spectrum {
   target: number;
@@ -32,16 +34,31 @@ type Phase = 'handoff' | 'tune' | 'guess' | 'reveal';
 interface RevealResult {
   guess: number;
   distance: number;
-  points: number;
+  tunerPoints: number;
+  guesserPoints: number;
 }
 
 const pct = (v: number) => ((v - 1) / 9) * 100;
 
-function pointsForDistance(d: number): number {
+/** Tuner banks 3/2/1 for landing 0/1/2 away; the Guesser always earns one more (4/3/2) so nobody gains by tanking the dial. */
+function tunerPointsFor(d: number): number {
   if (d === 0) return 3;
   if (d === 1) return 2;
   if (d === 2) return 1;
   return 0;
+}
+
+function guesserPointsFor(d: number): number {
+  if (d === 0) return 4;
+  if (d === 1) return 3;
+  if (d === 2) return 2;
+  return 0;
+}
+
+/** Most targets live in the awkward extremes; a few sit mid-scale. */
+function rollTarget(): number {
+  if (Math.random() < 0.65) return pick([1, 2, 3, 8, 9, 10]);
+  return 1 + Math.floor(Math.random() * 10);
 }
 
 interface TrackProps {
@@ -205,10 +222,7 @@ function FrequencyTrack({ low, high, value, target, mode, onChange }: TrackProps
 
 export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
   const [clues] = useState<Clue[]>(() =>
-    sample(SPECTRUMS, TOTAL_CLUES).map((s) => ({
-      ...s,
-      target: 1 + Math.floor(Math.random() * 10),
-    })),
+    sample(SPECTRUMS, TOTAL_CLUES).map((s) => ({ ...s, target: rollTarget() })),
   );
   const [firstTuner] = useState<PlayerIndex>(() => pick([0, 1] as PlayerIndex[]));
   const [clueIndex, setClueIndex] = useState(0);
@@ -217,6 +231,9 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
   const [result, setResult] = useState<RevealResult | null>(null);
   const [score, setScore] = useState<Score>({ p1: 0, p2: 0 });
   const [confetti, setConfetti] = useState(0);
+  const guessRef = useRef(5);
+  const lockedRef = useRef(false);
+  guessRef.current = guess;
 
   const clue = clues[clueIndex];
   const tuner: PlayerIndex = clueIndex % 2 === 0 ? firstTuner : otherPlayer(firstTuner);
@@ -231,27 +248,42 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
 
   const handToGuesser = () => {
     setGuess(5);
+    guessRef.current = 5;
+    lockedRef.current = false;
     setPhase('guess');
     vibrate(8);
     sfx('pop');
   };
 
-  const lockGuess = () => {
-    const distance = Math.abs(guess - clue.target);
-    const points = pointsForDistance(distance);
-    sfx(points === 3 ? 'win' : points > 0 ? 'correct' : 'wrong');
-    if (points > 0) {
-      setScore((s) => addToScore(s, tuner, points));
-    }
-    setResult({ guess, distance, points });
+  function lockGuess() {
+    if (phase !== 'guess' || lockedRef.current) return;
+    lockedRef.current = true;
+    const finalGuess = guessRef.current;
+    const distance = Math.abs(finalGuess - clue.target);
+    const tunerPoints = tunerPointsFor(distance);
+    const guesserPoints = guesserPointsFor(distance);
+    sfx(tunerPoints === 3 ? 'win' : tunerPoints > 0 ? 'correct' : 'wrong');
+    setScore((s) => {
+      let next = tunerPoints > 0 ? addToScore(s, tuner, tunerPoints) : s;
+      if (guesserPoints > 0) next = addToScore(next, guesser, guesserPoints);
+      return next;
+    });
+    setResult({ guess: finalGuess, distance, tunerPoints, guesserPoints });
     setPhase('reveal');
-    if (points >= 2) {
+    if (tunerPoints >= 2) {
       setConfetti((c) => c + 1);
       vibrate(26);
     } else {
       vibrate(12);
     }
-  };
+  }
+
+  const { remaining: guessLeft, progress: guessProgress } = useCountdown(
+    GUESS_SECONDS,
+    phase === 'guess',
+    lockGuess,
+    `freq-${clueIndex}`,
+  );
 
   const advance = () => {
     if (clueIndex >= TOTAL_CLUES - 1) {
@@ -323,7 +355,10 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
               Say <strong>one clue</strong> that points to <strong>{clue.target}</strong> on this spectrum. A person, a food, a
               vibe, a tiny memory — anything except a number on the scale.
             </p>
-            <p className="freq-brief__hint">Don’t say the target. Don’t say “seven”. Make it unmistakable.</p>
+            <p className="freq-brief__hint">
+              Tuner banks 3/2/1 for a bullseye, one away or two away. Guesser earns 4/3/2 for the same distances. No
+              numbers from the scale — make it unmistakable.
+            </p>
           </div>
 
           <Button variant="accent" size="lg" onClick={handToGuesser} iconRight={<IconArrowRight size={20} />}>
@@ -334,12 +369,15 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
 
       {phase === 'guess' && (
         <div className="stage-stack stage-center freq-screen">
-          <div className={`freq-guesser freq-guesser--${guesser}`}>
-            <PlayerAvatar player={players[guesser]} index={guesser} size={44} />
-            <div>
-              <span className="eyebrow">Your read, {nameOf(guesser)}</span>
-              <h2 className="stage-title stage-title--sm">Where does {nameOf(tuner)}’s clue land?</h2>
+          <div className="freq-guess-head">
+            <div className={`freq-guesser freq-guesser--${guesser}`}>
+              <PlayerAvatar player={players[guesser]} index={guesser} size={44} />
+              <div>
+                <span className="eyebrow">Your read, {nameOf(guesser)}</span>
+                <h2 className="stage-title stage-title--sm">Where does {nameOf(tuner)}’s clue land?</h2>
+              </div>
             </div>
+            <TimerRing remaining={guessLeft} total={GUESS_SECONDS} size={72} stroke={7} />
           </div>
 
           <FrequencyTrack
@@ -351,14 +389,20 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
           />
 
           <p className="stage-body stage-body--center">
-            Listen to the clue, then slide the dial to where it belongs. Points go to the Tuner — 3 for a bullseye, 2 for
-            one away, 1 for two away.
+            Hear {nameOf(tuner)}’s clue, then slide the dial. Tuner banks 3/2/1 for landing zero/one/two away.
+            {nameOf(guesser)} earns <strong>4/3/2</strong> for the same distances — so both of you want this dial dead on.
           </p>
 
           <Button variant="accent" size="lg" full onClick={lockGuess} iconRight={<IconArrowRight size={20} />}>
             Lock in {guess} — reveal how close
           </Button>
-          <p className="stage-footnote">No numbers from the scale as clues. Yes, “somewhere in the middle” is cheating too.</p>
+          <p className="stage-footnote">
+            {GUESS_SECONDS} seconds or the dial locks wherever it sits. No numbers from the scale as clues.
+          </p>
+          <div className="timer-progress" style={{ transform: `scaleX(${guessProgress})` }} aria-hidden />
+          <div className="sr-only" aria-live="polite">
+            {Math.ceil(guessLeft)} seconds left
+          </div>
         </div>
       )}
 
@@ -366,7 +410,7 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
         <div className="stage-stack stage-center freq-screen freq-reveal">
           <Confetti fire={confetti} />
           <div className="freq-reveal__kicker">
-            <span className={`round-result__pill freq-reveal__pill ${result.points === 0 ? 'is-miss' : ''}`}>
+            <span className={`round-result__pill freq-reveal__pill ${result.tunerPoints === 0 ? 'is-miss' : ''}`}>
               <IconSparkle size={14} /> {resultCopy.kicker}
             </span>
             <h2 className="round-result__title">{resultCopy.title}</h2>
@@ -381,14 +425,23 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
             mode="reveal"
           />
 
-          <div className={`freq-verdict ${result.points === 0 ? 'is-zero' : ''}`}>
-            <div className="freq-verdict__points">
-              <span className="eyebrow">{result.points > 0 ? 'Tuner scores' : 'No points this time'}</span>
-              <div className="freq-verdict__who">
-                <PlayerAvatar player={players[tuner]} index={tuner} size={44} />
-                <strong>
-                  {nameOf(tuner)} {result.points > 0 ? `+${result.points}` : '+0'}
-                </strong>
+          <div className={`freq-verdict ${result.tunerPoints === 0 ? 'is-zero' : ''}`}>
+            <div className="freq-awards">
+              <div className={`freq-award player--${tuner}`}>
+                <PlayerAvatar player={players[tuner]} index={tuner} size={38} />
+                <div>
+                  <span className="eyebrow">Tuner award</span>
+                  <strong>{nameOf(tuner)}</strong>
+                </div>
+                <b className={result.tunerPoints > 0 ? 'is-positive' : ''}>+{result.tunerPoints}</b>
+              </div>
+              <div className={`freq-award player--${guesser}`}>
+                <PlayerAvatar player={players[guesser]} index={guesser} size={38} />
+                <div>
+                  <span className="eyebrow">Read bonus</span>
+                  <strong>{nameOf(guesser)}</strong>
+                </div>
+                <b className={result.guesserPoints > 0 ? 'is-positive' : ''}>+{result.guesserPoints}</b>
               </div>
             </div>
             <div className="freq-verdict__numbers">
@@ -419,11 +472,9 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
           <Button variant="accent" size="lg" onClick={advance} iconRight={<IconArrowRight size={20} />}>
             {clueIndex >= TOTAL_CLUES - 1 ? 'See final score' : `Next clue ${clueIndex + 2} of ${TOTAL_CLUES}`}
           </Button>
-          {clueIndex === TOTAL_CLUES - 2 && (
-            <p className="stage-footnote">
-              <IconCheck size={14} /> One clue left — {nameOf(otherPlayer(firstTuner))} tunes, {nameOf(firstTuner)} guesses.
-            </p>
-          )}
+          <p className="stage-footnote">
+            Tuner 3/2/1 · Guesser 4/3/2 for 0/1/2 away · both blank if it’s three or more away
+          </p>
         </div>
       )}
     </GameFrame>
