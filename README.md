@@ -6,12 +6,15 @@
 
 Squabble v1.2 is a ground-up gameplay overhaul. The eight duels are no longer prompts with a timer — they are real, validated, timed games you play on the glass: type missing link words, trace letter chains on a rolled 4×4 board, climb word ladders against a dictionary, run a deduction board the phone grades for you, and forge fake definitions while your rival decides whether to swallow them. Only **Forbidden** and **Frequency** keep spoken clues, and both now hit harder.
 
+**v1.2.1 fixes the feel:** scrolling now works everywhere (Home, Welcome, briefings, results and every game board) — page wrappers no longer trap touch/wheel scrolling — and the instructions pages are short. Each briefing is a compact one-screen sheet (hero, three short steps, how to win) with the full house rules, sample round and Phone-o-meter tucked behind one expandable row.
+
 ![Squabble — Welcome](docs/screenshots/welcome-desktop.png)
 
 ## What’s inside
 
 - **8 hard, phone-native word duels** for exactly two players on one phone, each playable start to finish on the device.
 - **No honour-system winners.** Missing Link, Morph and Letter Grab validate every typed/tapped answer against curated content and a 22,432-word dictionary; Read My Mind answers the deduction questions from its own secret truth table; Straight Face holds your typed lie and shuffles it with the real definition.
+- **One-screen briefings.** Hook, three short steps and the win condition are readable at a glance; full rules, example and Phone-o-meter details wait behind one “Full rules, example & phone’s job” row. Scrolling actually works on every page.
 - **Harsher clocks and sharper stakes.** 12-second solve or 8-second steal windows, three-strike fumbles in Morph, 15-second letter-grab turns, 45-second taboo sprints with only three skips, a five-question cap in Read My Mind, extreme targets and a 20-second dial lock in Frequency, wrong guesses that hand points to your rival.
 - **Ties get ugly.** Straight Face and Read My Mind go to sudden death at 4–4; Missing Link’s five single-point puzzles can never tie; other deadlocks end in a draw.
 - **Pip & Lulu** — hand-drawn SVG blob mascots who gloat, sweat and celebrate; **Duel-o-matic 3000** slot machine; **Phone-o-meter**; Tonight’s Scoreboard and showtime results.
@@ -98,23 +101,23 @@ Full rules, scoring, house rules and design rationale live in [`DESIGN.md`](DESI
 
 ### Installable APK (built)
 
-**➡ [`releases/Squabble-v1.2-debug.apk`](releases/Squabble-v1.2-debug.apk)** — 6.95 MB (7,287,326 bytes)
+**➡ [`releases/Squabble-v1.2.1-debug.apk`](releases/Squabble-v1.2.1-debug.apk)** — 6.95 MB (7,288,250 bytes)
 
 Hosted on GitHub at **[github.com/reewaaz/TwoTwo](https://github.com/reewaaz/TwoTwo)** — grab it from the [latest release](https://github.com/reewaaz/TwoTwo/releases/latest).
 
-- Package: `games.squabble.app` · app name **Squabble** · version `1.2` (versionCode 3)
+- Package: `games.squabble.app` · app name **Squabble** · version `1.2.1` (versionCode 4)
 - Min SDK: **26** (Android 8.0) · Target / Compile SDK: **37**
 - Fullscreen: immersive edge-to-edge shell hides status/notification/battery and navigation bars; content is padded clear of display cutouts; portrait-locked
 - Back: Android back button and left/right edge-swipe gestures close dialogs first, then step back through screens
 - Audio: WebAudio soundtrack + SFX and Capacitor Haptics (`VIBRATE` permission); no audio assets, all synthesised
 - Signed with the standard Android debug certificate (APK Signature Scheme v2 verified)
-- SHA-256: `2D1809B277A1A7E32ADAE1C65BAEC63CED563AE5C9178823C1571642B1865A1F`
+- SHA-256: `E3222106038A1D0DFDA02E9BFD6442BCB2F2BE5EBDC5D3D86219877889F679B5`
 - Built from the current `dist/` web bundle with Capacitor 9, Gradle 9.8.2, AGP 9.4.1, JDK 21, Android SDK platform 37.0 and build-tools 37.0.0.
 
 Install on a connected device (USB debugging on):
 
 ```bash
-adb install -r releases/Squabble-v1.2-debug.apk
+adb install -r releases/Squabble-v1.2.1-debug.apk
 ```
 
 Or copy the APK to the phone and open it (allow “Install unknown apps” for your file manager). This is a debug-signed build intended for direct sideloading and testing; for Play Store distribution, build a release variant signed with your own upload keystore.
@@ -155,7 +158,7 @@ src/
   styles/               base.css (tokens/atoms/mascots/audio/animations), app.css (screens), games.css (game art + new duels)
 scripts/                icons.mjs, android-assets.mjs, smoke.mjs, shoot.mjs
 android/                Capacitor 9 Android project (immersive fullscreen shell)
-releases/               Built APK: Squabble-v1.2-debug.apk
+releases/               Built APK: Squabble-v1.2.1-debug.apk
 docs/screenshots/       Curated screenshots used in these docs
 public/                 source SVG icon + generated PWA icons
 DESIGN.md               design dossier: concept, system, games, phone roles, architecture
@@ -183,7 +186,7 @@ It covers:
 - Frequency: six clues with real dial drags, Tuner 3/2/1 and Guesser 4/3/2 awards checked against actual distances.
 - Tonight’s score persistence and return to Home after every game.
 
-Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, cancelable `squabble:back` closes dialogs/toggles the quit prompt, and no screen overflows horizontally from 320px to 1366px.
+Additional headless checks verify real wheel and touch scrolling on Welcome, Home, every closed briefing, expanded briefing details and Read My Mind (where the question bank now flows as a responsive grid instead of a nested scroll box), plus horizontal fit from 320px to 1366px. Closed briefings fit one 390×844 screen; at 320×568 they scroll normally. Earlier audio checks confirmed the AudioContext stays running in game, mute/toggles persist, and cancelable `squabble:back` closes dialogs/toggles the quit prompt.
 
 ## Tech stack
 

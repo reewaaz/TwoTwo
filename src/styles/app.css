@@ -23,7 +23,10 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 0 clamp(18px, 4vw, 56px);
-  overflow: hidden;
+  /* clip in modern WebViews (hidden fallback): overflow-x:hidden on a page
+     wrapper creates an inner scroll container that swallows touch scrolling. */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .welcome__aurora {
@@ -519,6 +522,7 @@
   position: relative;
   min-height: 100vh;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .home__aurora {
@@ -1622,6 +1626,7 @@
   min-height: 100dvh;
   padding-bottom: 124px;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .briefing__glow {
@@ -2408,7 +2413,8 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 0 var(--gutter) 44px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .result-screen__bg {
@@ -2766,6 +2772,7 @@
   min-height: 100dvh;
   padding-bottom: 28px;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .game-shell__glow {
@@ -4577,4 +4584,490 @@
   .grab-turn .player-avatar {
     display: none;
   }
+}
+
+/* ============================================================
+   COMPACT BRIEFING (v1.2.1) — short instructions + collapsible detail
+   ============================================================ */
+
+.briefing__main--short {
+  max-width: 940px;
+  padding-top: 2px;
+}
+
+.briefing-hero--short {
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: clamp(16px, 2.6vw, 28px) clamp(16px, 3vw, 32px);
+  border-radius: 34px;
+}
+
+.briefing-hero--short .briefing-hero__pills {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.briefing-hero--short .briefing-title {
+  margin-bottom: 8px;
+  font-size: clamp(38px, 5.8vw, 66px);
+  line-height: 0.9;
+}
+
+.briefing-hero--short .briefing-hook {
+  margin-bottom: 10px;
+  font-size: clamp(15px, 1.55vw, 17.5px);
+  line-height: 1.38;
+}
+
+.briefing-hero--short .briefing-hero__players {
+  gap: 5px;
+}
+
+.briefing-hero--short .briefing-hero__label {
+  font-size: 9.5px;
+}
+
+.briefing-hero--short .briefing-art > svg {
+  width: 78%;
+}
+
+.briefing-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(250px, 0.68fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+
+.briefing-quick .briefing-steps {
+  min-width: 0;
+}
+
+.briefing-quick .section-heading {
+  margin-bottom: 9px;
+  padding: 0 2px;
+}
+
+.briefing-quick .section-heading h2 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.briefing-quick .steps-list {
+  gap: 8px;
+}
+
+.briefing-quick .step-item {
+  gap: 11px;
+  padding: 10px 13px 10px 10px;
+  border-radius: 20px;
+  animation-duration: 0.3s;
+}
+
+.briefing-quick .step-item__num {
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+}
+
+.briefing-quick .step-item p {
+  padding-top: 1px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.briefing-win {
+  position: sticky;
+  top: 12px;
+  gap: 11px;
+  padding: 14px 16px 14px 13px;
+  border-radius: 24px;
+}
+
+.briefing-win .win-card__icon {
+  width: 42px;
+  height: 42px;
+}
+
+.briefing-win p {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.42;
+}
+
+.briefing-more {
+  overflow: hidden;
+  border: 1.5px solid var(--glass-line);
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.briefing-more__summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.briefing-more__summary::-webkit-details-marker {
+  display: none;
+}
+
+.briefing-more__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  color: var(--on-accent);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    0 3px 0 color-mix(in srgb, var(--accent) 50%, #180634);
+}
+
+.briefing-more__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.briefing-more__text strong {
+  color: var(--white);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.briefing-more__text small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.briefing-more__chev {
+  position: relative;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+  transition: transform 0.22s var(--ease-boing);
+}
+
+.briefing-more__chev::before {
+  content: '';
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--white);
+  border-bottom: 2px solid var(--white);
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.briefing-more[open] .briefing-more__chev {
+  transform: rotate(180deg);
+}
+
+.briefing-more__body {
+  margin-top: 0;
+  padding: 12px 12px 13px;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.12);
+  animation: riseIn 0.3s var(--ease-out) backwards;
+}
+
+.briefing-more__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.briefing-more__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.briefing-more .example-card,
+.briefing-more .rules-card,
+.briefing-more .phone-card {
+  padding: 15px 15px 16px;
+  border-radius: 22px;
+}
+
+.briefing-more .example-card {
+  padding-left: 21px;
+}
+
+.briefing-more .example-card::before {
+  width: 6px;
+}
+
+.briefing-more .example-card .eyebrow {
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+
+.briefing-more .example-card__lead {
+  margin-bottom: 5px;
+  font-size: clamp(18px, 2vw, 22px);
+}
+
+.briefing-more .example-card__body {
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+.briefing-more .rules-list {
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.briefing-more .rules-list p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.briefing-more .rules-list__bullet {
+  width: 24px;
+  height: 20px;
+  font-size: 8.5px;
+}
+
+.briefing-more .phone-card__head h3 {
+  font-size: 25px;
+}
+
+.briefing-more .phone-card__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+}
+
+.briefing-more .meter {
+  margin-top: 11px;
+  padding: 10px 10px 8px;
+  border-radius: 16px;
+}
+
+.briefing-more .meter__bar {
+  height: 25px;
+}
+
+.briefing-more .phone-card__summary {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.briefing-more .phone-card__list {
+  gap: 6px;
+  margin: 10px 0 11px;
+}
+
+.briefing-more .phone-card__list li {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.briefing-more .phone-card__foot {
+  padding-top: 9px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .briefing__nav {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  .briefing__main--short {
+    padding-top: 0;
+  }
+
+  .briefing-hero--short {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 12px;
+    padding: 15px 15px 16px;
+    border-radius: 28px;
+  }
+
+  .briefing-hero--short .briefing-art {
+    display: none;
+  }
+
+  .briefing-hero--short .briefing-title {
+    margin-bottom: 6px;
+    font-size: clamp(35px, 10.5vw, 44px);
+  }
+
+  .briefing-hero--short .briefing-hook {
+    margin-bottom: 9px;
+    font-size: 15px;
+    line-height: 1.36;
+  }
+
+  .briefing-hero--short .briefing-hero__pills {
+    margin-bottom: 8px;
+  }
+
+  .briefing-hero--short .pill {
+    font-size: 10px;
+    padding: 5px 9px;
+  }
+
+  .briefing-hero__label {
+    display: none;
+  }
+
+  .briefing-quick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    margin-bottom: 11px;
+  }
+
+  .briefing-quick .section-heading {
+    margin-bottom: 7px;
+  }
+
+  .briefing-quick .section-heading h2 {
+    font-size: 26px;
+  }
+
+  .briefing-quick .section-heading__note {
+    display: none;
+  }
+
+  .briefing-quick .steps-list {
+    gap: 7px;
+  }
+
+  .briefing-quick .step-item {
+    gap: 10px;
+    padding: 9px 11px 9px 9px;
+    border-radius: 18px;
+  }
+
+  .briefing-quick .step-item__num {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .briefing-quick .step-item p {
+    font-size: 13.8px;
+    line-height: 1.42;
+  }
+
+  .briefing-win {
+    position: static;
+    gap: 10px;
+    padding: 12px 13px 12px 11px;
+    border-radius: 21px;
+  }
+
+  .briefing-win .win-card__icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .briefing-win p {
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .briefing-more {
+    border-radius: 22px;
+  }
+
+  .briefing-more__summary {
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .briefing-more__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+  }
+
+  .briefing-more__text strong {
+    font-size: 13.5px;
+  }
+
+  .briefing-more__text small {
+    font-size: 10.5px;
+  }
+
+  .briefing-more__chev {
+    width: 27px;
+    height: 27px;
+  }
+
+  .briefing-more__body {
+    padding: 10px 9px 11px;
+  }
+
+  .briefing-more__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .briefing-more__col {
+    gap: 9px;
+  }
+
+  .briefing-more .example-card,
+  .briefing-more .rules-card,
+  .briefing-more .phone-card {
+    padding: 13px 13px 14px;
+    border-radius: 20px;
+  }
+
+  .briefing-more .example-card {
+    padding-left: 19px;
+  }
+}
+
+@media (max-width: 350px) {
+  .briefing-hero--short .briefing-title {
+    font-size: 33px;
+  }
+
+  .briefing-hero--short .briefing-hook {
+    font-size: 14px;
+  }
+
+  .briefing-quick .step-item p {
+    font-size: 13px;
+  }
+
+  .briefing-win p {
+    font-size: 13px;
+  }
+}
+
+.briefing-more__summary:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+  border-radius: 24px;
 }

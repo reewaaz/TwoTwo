@@ -353,24 +353,17 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
             )}
 
             {!outOfQuestions && (
-              <>
-                <div className="rmm-qbank" role="group" aria-label="Available question chips">
-                  {rd.category.questions.map((q, i) => {
-                    if (answerOf.has(i)) return null;
-                    return (
-                      <button key={i} type="button" className="rmm-qchip" onClick={() => askQuestion(i)}>
-                        <span>{q}</span>
-                        <IconArrowRight size={13} />
-                      </button>
-                    );
-                  })}
-                </div>
-                {rd.category.questions.length - askedCount > 5 && (
-                  <span className="rmm-qbank__hint">
-                    Scroll the list for {rd.category.questions.length - askedCount - 5} more question chips ↓
-                  </span>
-                )}
-              </>
+              <div className="rmm-qbank" role="group" aria-label="Available question chips">
+                {rd.category.questions.map((q, i) => {
+                  if (answerOf.has(i)) return null;
+                  return (
+                    <button key={i} type="button" className="rmm-qchip" onClick={() => askQuestion(i)}>
+                      <span>{q}</span>
+                      <IconArrowRight size={13} />
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 

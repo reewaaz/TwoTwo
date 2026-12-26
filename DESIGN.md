@@ -264,7 +264,7 @@ Each duel is a complete stand-alone match. Scores are added to Tonight’s total
 1. **Welcome** (`WelcomeScreen`) — brand, hero, mascot face-off with speech bubbles, two coloured player tiles with name inputs, swap corners, lime CTA, sun-strip ticker.
 2. **Home** (`HomeScreen`) — nav score pill, audio toggle + settings; hero with headline “Choose your chaos.”, **Surprise me** (Duel-o-matic), How it works link, mascot face-off; Tonight’s Scoreboard; 8 game pods with the new duel hooks; house-rules panel (“The phone is the arena. The grudges are yours.”); footer.
 3. **Dialogs** (`Dialog`) — Duel-o-matic, edit players (with Music / SFX / Haptics switches), reset tonight, quit in-game (with the same switches).
-4. **Briefing** (`BriefingScreen`) — gradient hero, rival chips, gist, 3-step how-it-plays, cheat-sheet example, how-to-win gradient banner, Ref’s job + Phone-o-meter + duties, house rules, sticky CTA dock.
+4. **Briefing** (`BriefingScreen`) — compact one-screen sheet: gradient hero (title, hook, pills, rivals), three short steps, a bright “How to win” card and a single collapsed row for full details. Opening “Full rules, example & phone’s job” reveals the sample round, house rules, Phone-o-meter, duties and “Everything else? You two.” The sticky Start duel dock stays fixed at the bottom. Default length fits a 390×844 screen (844px tall) and scrolls normally on smaller phones.
 5. **Game chrome** (`GameFrame`) — glass close button, game title + round meta, blob score bug, ambient glow specific to the game, floating bubbles.
 6. **Game stages** — shared handoff, turn panel, timer ring, round result and score chips, plus game-specific typed inputs (Missing Link, Morph, Straight Face), the Plot Twist group grid, Read My Mind’s question/suspect board, Letter Grab’s traced 4×4 letter grid, Frequency’s dial, and Forbidden’s card deck.
 7. **Result** (`ResultScreen`) — spotlight showtime, winner blob + crown, draw state with twin smug blobs, player tiles with mascot moods, final scores, note about tonight’s pot, Run it back / Back to the lineup, confetti.
@@ -281,6 +281,8 @@ Navigation uses History state with `popstate` support; replacing screens on exit
 - Respects `prefers-reduced-motion`: disables confetti, ticker, idle bounces and transitions; Duel-o-matic skips spinning.
 - Colour is never the only differentiator: glyphs, labels, shapes, and scores carry meaning.
 - Tested for horizontal overflow from 320px to 1440px on Welcome, Home, Briefing and a representative game flow; layout tested across common phone and desktop widths.
+- Scrolling: page wrappers use `overflow-x: clip` (with a `hidden` fallback) instead of `overflow-x: hidden`. A hidden x-axis turns the wrapper into an inner scroll container on Android WebView, which swallowed wheel/touch scrolling over hero cards, boards and panels. `html` no longer forces smooth scrolling, so game/briefing changes reset instantly. Read My Mind’s question bank flows as a responsive grid (two columns at ≥360px, one at 320px) instead of a nested scroll box, so the whole page scrolls naturally.
+- Bottoms/overlays never trap the page: the briefing CTA and dialogs are the only fixed layers, and the briefing includes 124px bottom padding so the last content clears the sticky Start duel dock.
 - Safe-area padding for Android gesture/notch areas — the native shell hides system bars and pads the WebView root by display-cutout insets so content never sits under the camera/status area; minimum touch target 44px.
 - Sound never gates play: music, SFX and haptics each have independent on/off switches persisted on-device, plus a one-tap master mute in the nav. Captions/copy, colour, glyphs and motion all carry the same information without audio.
 - Android back/gesture handling closes dialogs before navigating, so a stray edge swipe never abandons a live duel without a confirmation step.
@@ -324,11 +326,11 @@ Squabble/
 ```
 
 - **Stack:** React 19, TypeScript 5.9, Vite 7, vite-plugin-pwa (Workbox), Capacitor 9 (Android, App, Haptics), Fontsource fonts (Bagel Fat One Latin, Fredoka Variable).
-- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (21 entries, 1005.68 KiB including the bundled word deck).
+- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (21 entries, 1010.91 KiB including the bundled word deck).
 - **State:** pure local React state + `localStorage` (`squabble.session.v1` for names/scores/history, `squabble.audio.v1` for Music/SFX/Haptics). No network calls at runtime.
 - **Content pipeline:** the word deck (`src/data/wordList.ts`) is generated offline from ENABLE1 intersected with the 50k most frequent English words plus a small hand-picked modern supplement (22,432 words, 3–8 letters; 2,380 four-letter words). Morph puzzles are BFS-generated over that deck so both targets are always 3–5 legal steps apart and never adjacent to start or each other. Missing Link, Plot Twist, Read My Mind and Frequency content are hand-authored; Forbidden and Straight Face were extended in place.
 - **Audio/haptics:** `src/lib/audio.ts` is a dependency-free singleton engine — lazy `AudioContext`, master/SFX/music gains, scheduled 8-bar score loop, 23 SFX voices, visibility/app-state suspend/resume, `@capacitor/haptics` bridge with `navigator.vibrate` fallback, and a `useSyncExternalStore` settings hook. `src/components/AudioControls.tsx` renders the header mute button and the three-way settings panel.
-- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every new duel end to end: typed Missing Link solves, wrong guesses and steals; Plot Twist group locks and penalties; Morph dictionary-BFS solves, invalid-word rejection and fumbles; Straight Face typed bluff, validation error, shuffle selection, 4–4 sudden death; Forbidden skip cap and scoring; Read My Mind question chips, auto-elimination, correct/incorrect accusations and sudden death; Letter Grab real adjacency-path words against the dictionary, claims and early double-pass board closes; Frequency dial drags with both role awards checked against distances. 8/8 games pass cleanly with zero console errors. Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, `squabble:back` closes dialogs/toggles the quit prompt, and no screen overflows horizontally from 320px to 1366px.
+- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every new duel end to end: typed Missing Link solves, wrong guesses and steals; Plot Twist group locks and penalties; Morph dictionary-BFS solves, invalid-word rejection and fumbles; Straight Face typed bluff, validation error, shuffle selection, 4–4 sudden death; Forbidden skip cap and scoring; Read My Mind question chips, auto-elimination, correct/incorrect accusations and sudden death; Letter Grab real adjacency-path words against the dictionary, claims and early double-pass board closes; Frequency dial drags with both role awards checked against distances. 8/8 games pass cleanly with zero console errors. Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, `squabble:back` closes dialogs/toggles the quit prompt, no screen overflows horizontally from 320px to 1366px, closed briefings fit one 390×844 screen and scroll properly at 320×568 / 360×640, expanded briefing details scroll, and real wheel + touch gestures scroll Welcome, Home, all eight briefings and Read My Mind (v1.2.1 scrolling fix verified with injected CSS before/after checks).
 
 ---
 
@@ -346,26 +348,26 @@ The native Android shell is generated with Capacitor (`android/`), branded with 
 
 ### Built artifact
 
-`releases/Squabble-v1.2-debug.apk` — 6.95 MB (7,287,326 bytes)
+`releases/Squabble-v1.2.1-debug.apk` — 6.95 MB (7,288,250 bytes)
 
 | Property | Value |
 | --- | --- |
 | Package | `games.squabble.app` |
 | Label | Squabble |
-| Version | 1.2 (versionCode 3) |
+| Version | 1.2.1 (versionCode 4) |
 | minSdk / targetSdk / compileSdk | 26 / 37 / 37 |
 | Permissions | `INTERNET`, `VIBRATE` |
 | Orientation | Portrait |
 | Signing | Android debug certificate; APK Signature Scheme v2 verified with `apksigner` |
 | Launch activity | `games.squabble.app.MainActivity` |
-| SHA-256 | `2D1809B277A1A7E32ADAE1C65BAEC63CED563AE5C9178823C1571642B1865A1F` |
+| SHA-256 | `E3222106038A1D0DFDA02E9BFD6442BCB2F2BE5EBDC5D3D86219877889F679B5` |
 
-Toolchain used: Temurin JDK 21.0.13, Android SDK command-line tools 24.0 (build 17093898), `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools` 37.0.3, Gradle 9.8.2, AGP 9.4.1. `gradlew.bat assembleDebug` completed with `BUILD SUCCESSFUL`. `aapt` confirms the manifest/launcher activity/label and `apksigner` confirms a valid v2 signature; the APK contains the complete `assets/public` web bundle (`index-CFAZXy-M.js`, 599,016 bytes, including the 22,432-word deck and all eight new game engines).
+Toolchain used: Temurin JDK 21.0.13, Android SDK command-line tools 24.0 (build 17093898), `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools` 37.0.3, Gradle 9.8.2, AGP 9.4.1. `gradlew.bat assembleDebug` completed with `BUILD SUCCESSFUL`. `aapt` confirms the manifest/launcher activity/label and `apksigner` confirms a valid v2 signature; the APK contains the complete `assets/public` web bundle (`index-CuSgQ2w-.js`, 597,762 bytes; `index-BIwPc7FW.css`, 188,134 bytes, including the 22,432-word deck, compact briefing and scrolling fix).
 
 The APK is debug-signed for direct sideloading/testing:
 
 ```bash
-adb install -r releases/Squabble-v1.2-debug.apk
+adb install -r releases/Squabble-v1.2.1-debug.apk
 ```
 
 For Play Store distribution, configure a release signing key and run `gradlew.bat assembleRelease` / `bundleRelease`.
