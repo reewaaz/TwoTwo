@@ -44,7 +44,8 @@ Squabble is the redesign of the earlier “Rally” prototype. The first pass le
 - **Mascot acting.** Pip and Lulu have faces that react — smug when leading, sweating when behind, happy when winning, sleepy when bored. They bounce when active and pop in at results.
 - **Physical-feeling controls.** Buttons are thick, glossy capsules that press down; tiles lift; knobs turn; stamp badges rotate.
 - **Verbal sound effects.** Copy is punchy and a little unhinged: “Fresh meat”, “Consulting the chaos…”, “A public execution”, “No dignity left behind”.
-- **A ceremony for random.** The Duel-o-matic turns a simple random choice into a 1.2-second slot machine with confetti.
+- **A ceremony for random.** The Duel-o-matic turns a simple random choice into a 1.2-second slot machine with confetti and a ratcheting dial.
+- **Sound, motion and touch together.** Screens rise in, pods stagger-pop, stars twinkle, auroras drift, buttons squish, and every confirmation is paired with a synth sting and a haptic thump (all mutable).
 - **Phone discipline made visible.** The Phone-o-meter makes “this game mostly keeps the phone down” a bragging point instead of fine print.
 
 ---
@@ -92,11 +93,17 @@ Each game owns a **bright gradient pair** (text always dark ink on the pod / gra
 - **Game pods:** large-radius (34px desktop / 26px mobile) gradient cards with a glossy shine blob and dark rounded-arrow badge.
 - **Glyphs:** chunky, filled sticker illustrations with dark-plum contours and glossy highlights — no thin line icons for games. Every glyph maps to the mechanic (chain links, storybook + twist, letter tiles C→T, poker face + monocle, megaphone + no-sign, crystal ball, letter grid + check, spectrum dial).
 - **Backgrounds:** midnight gradient with large soft lavender/indigo/pink auroras, faint floating bubbles, and a very light grain overlay. No dot-grid paper, no stickers-on-cream.
-- **Motion:** springy `cubic-bezier(.22,1.35,.36,1)` for presses and pops; idle blob bounces; burst pulse in the face-off; rotating winner rays; slot-machine wiggle in the Duel-o-matic. All animation respects `prefers-reduced-motion`.
+- **Motion:** springy `cubic-bezier(.22,1.35,.36,1)` for presses and pops; idle blob bounces; burst pulse in the face-off; rotating winner rays; slot-machine wiggle in the Duel-o-matic; screen-enter rise, staggered pod/tile/step entrances, title wiggle, drifting auroras, twinkling app-wide starfield and a float on arena player chips. All animation respects `prefers-reduced-motion`.
 
-### 3.4 Sound (next step, deliberately scoped out)
+### 3.4 Sound & haptics
 
-The prototype uses haptics (`navigator.vibrate`) only. A future pass can layer WebAudio pops, whooshes, kazoo win stings and a mute toggle, but the game is designed to work in noisy rooms and on silent phones first.
+Sound and touch are synthesised at runtime — there are no audio assets in the bundle:
+
+- **Background score:** an original WebAudio loop (8 bars, 108 BPM, blip bass + plucked arpeggio + soft hats) arranged in three modes: `menu` (Welcome/Home/Briefing), `game` (duels) and `result` (showtime). Mode changes are scheduled cleanly on the audio clock.
+- **SFX kit (23 synth voices):** `tap`, `confirm`, `back`, `open`, `pop`, `swoosh`, `sparkle`, `correct`, `coin`, `wrong`, `win`, `bigwin`, `lose`, `draw`, `tick` (urgent variant for the last two seconds), `timeup`, `stamp`, `twist`, `riser`, `dial` (pitch follows the dial value), `bell`, `pass`, `boing`. UI clicks/backs/confirmations are wired globally at the document level; games add beats: timer ticks in the final five seconds, board stamps, dials, twist stings, reveals, verdicts and result fanfares.
+- **Haptics:** Capacitor `Haptics` on native Android (with `navigator.vibrate` fallback on the web). Existing game vibration calls route through the same `triggerHaptic()` gate. Vibration patterns distinguish stamps, correct calls, timeouts and wins.
+- **Control:** a header audio button toggles master sound (music + SFX) with animated music notes; the players dialog on Home and the quit dialog in a duel expose three independent **Music / SFX / Haptics** toggles. Settings persist in `localStorage` (`squabble.audio.v1`), default on. Audio unlocks on the first user gesture and pauses when the app is backgrounded; `prefers-reduced-motion` keeps the controls but trims decorative motion.
+- **Silent-room etiquette:** sound is never required to play. The copy already carries the punchlines; muting music and SFX still leaves full visual countdowns, confetti and phone-dial feedback.
 
 ### 3.5 Content voice
 
@@ -261,14 +268,16 @@ Each game is a complete stand-alone match. Scores are added to Tonight’s total
 ## 8. Flow & screens
 
 1. **Welcome** (`WelcomeScreen`) — brand, hero, mascot face-off with speech bubbles, two coloured player tiles with name inputs, swap corners, lime CTA, sun-strip ticker.
-2. **Home** (`HomeScreen`) — nav score pill + settings; hero with headline “Choose your chaos.”, **Surprise me** (Duel-o-matic), How it works link, mascot face-off; Tonight’s Scoreboard; 8 game pods; bright Rules-of-the-Rumble panel; footer.
-3. **Dialogs** (`Dialog`) — Duel-o-matic, edit players, reset tonight, quit in-game.
+2. **Home** (`HomeScreen`) — nav score pill, audio toggle + settings; hero with headline “Choose your chaos.”, **Surprise me** (Duel-o-matic), How it works link, mascot face-off; Tonight’s Scoreboard; 8 game pods; bright Rules-of-the-Rumble panel; footer.
+3. **Dialogs** (`Dialog`) — Duel-o-matic, edit players (with Music / SFX / Haptics switches), reset tonight, quit in-game (with the same switches).
 4. **Briefing** (`BriefingScreen`) — gradient hero, rival chips, gist, 3-step how-it-plays, cheat-sheet example, how-to-win gradient banner, Ref’s job + Phone-o-meter + duties, house rules, sticky CTA dock.
 5. **Game chrome** (`GameFrame`) — glass close button, game title + round meta, blob score bug, ambient glow specific to the game, floating bubbles.
 6. **Game stages** — shared handoff, turn panel, timer ring, round result, score chips, plus game-specific compositions.
 7. **Result** (`ResultScreen`) — spotlight showtime, winner blob + crown, draw state with twin smug blobs, player tiles with mascot moods, final scores, note about tonight’s pot, Run it back / Back to the lineup, confetti.
 
 Navigation uses History state with `popstate` support; replacing screens on exit prevents accidentally re-entering old games. Toasts are avoided in favour of clear inline state.
+
+**Back handling (Android hardware key + edge-swipe gestures):** on native Android, `@capacitor/app`’s `backButton` listener dispatches a cancelable `squabble:back` DOM event. Open overlays consume it first (Duel-o-matic, players dialog, reset dialog on Home; quit dialog and results on GamePlay), then Briefing/GamePlay return to Home, and an unhandled back on Home/Welcome calls `minimizeApp()` to tuck the app away like a launcher press. On the web, the same event is dispatched defensively so dialogs share one close path with Escape/backdrop.
 
 ---
 
@@ -278,7 +287,9 @@ Navigation uses History state with `popstate` support; replacing screens on exit
 - Respects `prefers-reduced-motion`: disables confetti, ticker, idle bounces and transitions; Duel-o-matic skips spinning.
 - Colour is never the only differentiator: glyphs, labels, shapes, and scores carry meaning.
 - Tested for horizontal overflow from 320px to 1440px on Welcome, Home, Briefing and a representative game flow; layout tested across common phone and desktop widths.
-- Safe-area padding for Android gesture/notch areas; minimum touch target 44px.
+- Safe-area padding for Android gesture/notch areas — the native shell hides system bars and pads the WebView root by display-cutout insets so content never sits under the camera/status area; minimum touch target 44px.
+- Sound never gates play: music, SFX and haptics each have independent on/off switches persisted on-device, plus a one-tap master mute in the nav. Captions/copy, colour, glyphs and motion all carry the same information without audio.
+- Android back/gesture handling closes dialogs before navigating, so a stray edge swipe never abandons a live duel without a confirmation step.
 - Text on gradients uses dark ink (`#260A4C` / `#1F330B`) for contrast; body text on dark uses `#EADFFB` / `#FFF8F2`.
 
 ---
@@ -288,13 +299,14 @@ Navigation uses History state with `popstate` support; replacing screens on exit
 ```
 Squabble/
 ├─ src/
-│  ├─ App.tsx                 history-aware router + session state
-│  ├─ GamePlay.tsx            per-run wrapper, finish/rematch/quit confirmation
+│  ├─ App.tsx                 history-aware router + session state, starfield, audio mode + native back listener
+│  ├─ GamePlay.tsx            per-run wrapper, finish/rematch/quit confirmation, audio settings
 │  ├─ components/
 │  │  ├─ Blob.tsx             Pip + Lulu SVG mascots, moods, face-off art
 │  │  ├─ GameGlyph.tsx        8 glossy game stickers + Squabble mark
 │  │  ├─ GameFrame.tsx        game chrome, PlayerChip, PlayerAvatar, ScorePill
 │  │  ├─ ResultScreen.tsx     showtime results
+│  │  ├─ AudioControls.tsx    header AudioButton + Music/SFX/Haptics AudioSettings
 │  │  ├─ Button.tsx / Dialog.tsx / Confetti.tsx / TimerRing.tsx / Icons.tsx / Ticker.tsx
 │  ├─ data/
 │  │  ├─ games.ts             game metadata, copy, colours, Phone-o-meter data
@@ -306,9 +318,9 @@ Squabble/
 │  │  ├─ readMyMind.ts        5 categories × 16 secrets
 │  │  ├─ letterGrab.ts        14 validated boards
 │  │  └─ frequency.ts         52 spectra
-│  ├─ games/                  8 self-contained state machines (hooks + render)
-│  ├─ lib/                    types, random utils, storage, timestamp countdown
-│  └─ styles/                 base.css (tokens/atoms/mascots), app.css (screens/chrome), games.css (game art)
+│  ├─ games/                  8 self-contained state machines (hooks + render, SFX/haptics beats)
+│  ├─ lib/                    types, random utils (+haptic bridge), storage, timestamp countdown, audio.ts engine
+│  └─ styles/                 base.css (tokens/atoms/mascots/audio/animations), app.css (screens/chrome), games.css (game art)
 ├─ public/                    icon.svg, favicon.svg, icons/* (PWA)
 ├─ scripts/                   icons.mjs, android-assets.mjs, smoke.mjs, shoot.mjs
 ├─ android/                   Capacitor 9 native Android shell (generated, custom icons/splash)
@@ -317,36 +329,47 @@ Squabble/
 ```
 
 - **Stack:** React 19, TypeScript 5.9, Vite 7, vite-plugin-pwa (Workbox), Capacitor 9 (Android), Fontsource fonts (Bagel Fat One Latin, Fredoka Variable).
-- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (~19 entries, ~760 KB).
-- **State:** pure local React state + `localStorage` (`squabble.session.v1`). No network calls at runtime.
-- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every game, including drag tests on Frequency, swap/verdict flow in Read My Mind, 4–4 sudden death in Straight Face, draw states, score recording, and back-to-home checks. 8/8 games pass cleanly with zero console errors.
+- **PWA:** installable, standalone portrait, `#160A2E` theme/background, offline-ready precache (~21 entries, ~795 KB).
+- **State:** pure local React state + `localStorage` (`squabble.session.v1` for names/scores/history, `squabble.audio.v1` for Music/SFX/Haptics). No network calls at runtime.
+- **Audio/haptics:** `src/lib/audio.ts` is a dependency-free singleton engine — lazy `AudioContext`, master/SFX/music gains, scheduled 8-bar score loop, 23 SFX voices, visibility/app-state suspend/resume, `@capacitor/haptics` bridge with `navigator.vibrate` fallback, and a `useSyncExternalStore` settings hook. `src/components/AudioControls.tsx` renders the header mute button and the three-way settings panel.
+- **Testing:** `node scripts/smoke.mjs` drives headless Chrome through every game, including drag tests on Frequency, swap/verdict flow in Read My Mind, 4–4 sudden death in Straight Face, draw states, score recording, and back-to-home checks. 8/8 games pass cleanly with zero console errors. Additional headless checks verify the AudioContext stays running in game, master mute and per-channel toggles persist, and `squabble:back` closes dialogs/toggles the quit prompt.
 
 ---
 
 ## 11. Android build
 
-The native Android shell is generated with Capacitor (`android/`), branded with custom launcher icons (legacy, round, adaptive foreground with `#2E0E6B` background), dark purple splash screens and matching dark status/navigation bars.
+The native Android shell is generated with Capacitor (`android/`), branded with custom launcher icons (legacy, round, adaptive foreground with `#2E0E6B` background), dark purple splash screens, and an immersive fullscreen `MainActivity`.
+
+### Fullscreen, cutouts & gesture back
+
+- `MainActivity` calls `WindowCompat.setDecorFitsSystemWindows(window, false)` and hides `systemBars` via `WindowInsetsControllerCompat` with `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` (bars stay hidden; an intentional swipe from the edge only peeks them transiently). Bars are re-hidden on focus gain, resume and configuration changes (keyboard open/close).
+- Draws behind cutouts (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` on API 30+, `SHORT_EDGES` on API 28+), paints the native root `#14062D`, and applies only the `displayCutout` insets as padding to the WebView’s parent so interactive content never sits under a camera punch-hole/notch while the background still fills the full screen. System-bar insets are ignored because the bars are hidden. CSS safe-area top padding in `.game-bar` is removed to avoid doubling the inset.
+- Portrait-locked (`android:screenOrientation="portrait"`), matching the PWA.
+- `AndroidManifest.xml` enables predictive/gesture back (`android:enableOnBackInvokedCallback="true"`) and declares `VIBRATE`. `@capacitor/app` delivers back presses (including left/right edge-swipe back gestures) to the JS `backButton` listener, which drives the cancelable `squabble:back` flow; unhandled backs call `minimizeApp()`.
+- Verified statically (no device/emulator attached): `aapt` confirms the package, label, SDKs, permissions, `enableOnBackInvokedCallback`, portrait orientation and launch activity; `apksigner` confirms the v2 signature; the APK bundles the built web assets including the audio engine.
 
 ### Built artifact
 
-`releases/Squabble-v1.0-debug.apk` — 6.84 MB
+`releases/Squabble-v1.1-debug.apk` — 6.87 MB (7,203,230 bytes)
 
 | Property | Value |
 | --- | --- |
 | Package | `games.squabble.app` |
 | Label | Squabble |
-| Version | 1.0 (versionCode 1) |
+| Version | 1.1 (versionCode 2) |
 | minSdk / targetSdk / compileSdk | 26 / 37 / 37 |
+| Permissions | `INTERNET`, `VIBRATE` |
+| Orientation | Portrait |
 | Signing | Android debug certificate; APK Signature Scheme v2 verified with `apksigner` |
 | Launch activity | `games.squabble.app.MainActivity` |
-| SHA-256 | `C22D4887F95CE835B890B139DDE6C7262A9B7DAE6A9BB764486DBA77EB9A3D5D` |
+| SHA-256 | `21BC17F8F93C7DBE9D352C954E33B456E4A45DE05F9F75767DA7D0BBE5C8C336` |
 
 Toolchain used: Temurin JDK 21.0.13, Android SDK command-line tools 24.0 (build 17093898), `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools` 37.0.3, Gradle 9.8.2, AGP 9.4.1. `gradlew.bat assembleDebug` completed with `BUILD SUCCESSFUL`. `aapt` confirms the manifest/launcher activity/label and `apksigner` confirms a valid v2 signature; the APK contains the complete `assets/public` web bundle.
 
 The APK is debug-signed for direct sideloading/testing:
 
 ```bash
-adb install -r releases/Squabble-v1.0-debug.apk
+adb install -r releases/Squabble-v1.1-debug.apk
 ```
 
 For Play Store distribution, configure a release signing key and run `gradlew.bat assembleRelease` / `bundleRelease`.
@@ -356,7 +379,7 @@ For Play Store distribution, configure a release signing key and run `gradlew.ba
 ```bash
 npm install
 npm run build          # typecheck + web build to dist/
-npx cap sync android   # copy web assets + plugins into android/
+npx cap sync android   # copy web assets + plugins (including @capacitor/app, @capacitor/haptics) into android/
 npm run android:assets # regenerate Android icons/splash if public/icon.svg changed
 
 # android/local.properties: sdk.dir=... ; JAVA_HOME / ANDROID_HOME set
@@ -369,7 +392,7 @@ gradlew.bat assembleDebug
 
 ## 12. Next ideas
 
-- **Sound & haptics pass:** WebAudio kazoo/boing stings for blobs, timer ticks in the last 3 seconds, optional mute, richer `Haptics` via Capacitor.
+- **Expanded score arrangements:** alternate music modes for tie-breakers or a “chaos” remix, and a subtle volume slider alongside the on/off toggles.
 - **More mascot acting:** blobs peeking on pod hover, winner blob doing a little dance, streak ribbons (“Pip is on a 2-duel tear”).
 - **Daily Chaos:** a seeded three-duel playlist with a shareable result card (still no backend needed).
 - **Content packs:** themed pods (Office Chaos, Movie Night, Spicy) and a “custom prompts” feature kept outside the phone layer.

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { sfx } from '../lib/audio';
 
 interface Props {
   remaining: number;
@@ -16,6 +17,20 @@ export function TimerRing({ remaining, total, size = 92, stroke = 8, label, show
   const c = 2 * Math.PI * r;
   const progress = Math.max(0, Math.min(1, remaining / total));
   const urgent = remaining <= Math.min(6, total * 0.25) && remaining > 0;
+  const lastTick = useRef<number | null>(null);
+
+  // Audible countdown for the final five seconds.
+  useEffect(() => {
+    if (remaining > 6.5 || remaining <= 0) {
+      lastTick.current = null;
+      return;
+    }
+    const sec = Math.ceil(remaining);
+    if (sec >= 1 && sec <= 5 && lastTick.current !== sec) {
+      lastTick.current = sec;
+      sfx('tick', { urgent: sec <= 2 });
+    }
+  }, [remaining]);
   return (
     <div
       className={`timer-ring ${urgent ? 'is-urgent' : ''} ${className}`}

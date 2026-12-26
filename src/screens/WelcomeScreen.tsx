@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Blob, BlobFaceOff } from '../components/Blob';
+import { AudioButton } from '../components/AudioControls';
 import { BrandMark } from '../components/GameGlyph';
 import { IconArrowRight, IconBolt, IconSparkle, IconSwap } from '../components/Icons';
 import { Button } from '../components/Button';
@@ -45,9 +46,12 @@ export function WelcomeScreen({ initialPlayers, onStart }: Props) {
             <span className="brand__tag">A war of words for two</span>
           </div>
         </div>
-        <span className="pill pill--glass">
-          <IconSparkle size={14} /> 8 games · 1 phone
-        </span>
+        <div className="welcome__nav-right">
+          <AudioButton />
+          <span className="pill pill--glass welcome__nav-pill">
+            <IconSparkle size={14} /> 8 games · 1 phone
+          </span>
+        </div>
       </header>
 
       <main className="welcome__main">

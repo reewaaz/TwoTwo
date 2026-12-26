@@ -1,7 +1,7 @@
 {
   "name": "squabble",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Squabble — eight ridiculous word games for two players sharing one phone.",
   "scripts": {
@@ -16,6 +16,8 @@
     "cap:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/haptics": "^9.0.0",
     "@fontsource-variable/fredoka": "^6.0.0",
     "@fontsource/bagel-fat-one": "^6.0.0",
     "react": "^19.3.1",

@@ -3,6 +3,7 @@ import { GAME_BY_ID } from '../data/games';
 import { MIND_CATEGORIES } from '../data/readMyMind';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { pick, shuffle, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
@@ -66,7 +67,10 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
   const { remaining, progress } = useCountdown(
     QUESTION_SECONDS,
     phase === 'questions',
-    () => setTimeUp(true),
+    () => {
+      setTimeUp(true);
+      sfx('timeup');
+    },
     `mind-${round}`,
   );
 
@@ -75,6 +79,7 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
   const openPeek = () => {
     setPhase('peek');
     vibrate(8);
+    sfx('sparkle');
   };
 
   const swapSecret = () => {
@@ -82,6 +87,7 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
     setSecretIndex((i) => i + 1);
     setSwapped(true);
     vibrate(8);
+    sfx('swoosh');
   };
 
   const confirmSecret = () => {
@@ -95,10 +101,12 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
     setResultInfo(null);
     setPhase('questions');
     vibrate(8);
+    sfx('riser');
   };
 
   const addQuestion = () => {
     if (phase !== 'questions' || exhausted) return;
+    sfx('dial', { pitch: 0.82 + questions * 0.055 });
     setQuestions((q) => Math.min(MAX_QUESTIONS, q + 1));
     vibrate(8);
   };
@@ -116,6 +124,7 @@ export function ReadMyMind({ players, onFinish, onQuit }: GameComponentProps) {
     setConfetti((c) => c + 1);
     setPhase('reveal');
     vibrate(24);
+    sfx(reason === 'guessed' ? 'win' : 'boing');
   };
 
   const advance = () => {

@@ -1,6 +1,8 @@
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { GAME_BY_ID } from './data/games';
 import type { GameComponentProps, GameId, Player, Score } from './lib/types';
+import { setMusicMode, sfx } from './lib/audio';
+import { AudioSettings } from './components/AudioControls';
 import { Button } from './components/Button';
 import { Dialog } from './components/Dialog';
 import { ResultScreen } from './components/ResultScreen';
@@ -32,15 +34,39 @@ export function GamePlay({ gameId, players, onExit, onRecord }: Props) {
     recordedRef.current = true;
     onRecord(gameId, score);
     setResult(score);
+    setMusicMode('result');
+    sfx(score.p1 === score.p2 ? 'draw' : 'bigwin');
     window.scrollTo(0, 0);
   };
 
   const rematch = () => {
     recordedRef.current = false;
     setResult(null);
+    setMusicMode('game');
     setRunId((n) => n + 1);
     window.scrollTo(0, 0);
   };
+
+  // Swipe-back / hardware back: close the quit dialog, leave the results page,
+  // or ask before abandoning an in-progress duel.
+  useEffect(() => {
+    const onBack = (e: Event) => {
+      if (confirmQuit) {
+        setConfirmQuit(false);
+        e.preventDefault();
+        return;
+      }
+      if (result) {
+        e.preventDefault();
+        onExit();
+        return;
+      }
+      e.preventDefault();
+      setConfirmQuit(true);
+    };
+    window.addEventListener('squabble:back', onBack);
+    return () => window.removeEventListener('squabble:back', onBack);
+  }, [confirmQuit, result, onExit]);
 
   if (result) {
     return (
@@ -103,6 +129,10 @@ export function GamePlay({ gameId, players, onExit, onRecord }: Props) {
         <p className="dialog-copy">
           This match won’t count toward tonight’s score. Your rival will pretend not to be delighted.
         </p>
+        <div className="dialog-sound">
+          <span className="dialog-sound__label">Sound &amp; feel</span>
+          <AudioSettings />
+        </div>
       </Dialog>
     </>
   );

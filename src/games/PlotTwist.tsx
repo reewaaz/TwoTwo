@@ -10,6 +10,7 @@ import {
 } from '../data/plotTwist';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { sample, shuffle, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
 import { GameFrame, PlayerAvatar } from '../components/GameFrame';
@@ -100,19 +101,23 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
     setMissionOpen(false);
     setPhase('missions');
     vibrate(8);
+    sfx('swoosh');
   };
 
   const missionContinue = () => {
     if (!missionOpen) {
       setMissionOpen(true);
+      sfx('sparkle');
       return;
     }
     if (missionStep === 0) {
       setMissionStep(1);
       setMissionOpen(false);
+      sfx('pass');
     } else {
       setSentenceIndex(0);
       setPhase('story');
+      sfx('pop');
     }
     vibrate(8);
   };
@@ -121,6 +126,7 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
     vibrate(8);
     if (sentenceIndex === TWIST_AFTER - 1) {
       setPhase('twist');
+      sfx('twist');
       return;
     }
     if (sentenceIndex === TOTAL_SENTENCES - 1) {
@@ -129,6 +135,7 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
       setGuessPick(null);
       setGuesses([null, null]);
       setPhase('guesses');
+      sfx('riser');
       return;
     }
     setSentenceIndex((i) => i + 1);
@@ -138,12 +145,14 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
     setSentenceIndex(TWIST_AFTER);
     setPhase('story');
     vibrate(8);
+    sfx('swoosh');
   };
 
   const guessContinue = () => {
     if (!guessOpen) {
       setGuessOpen(true);
       setGuessPick(null);
+      sfx('pop');
       return;
     }
     if (guessPick === null) return;
@@ -153,17 +162,20 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
       setGuessOpen(false);
       setGuessPick(null);
       vibrate(8);
+      sfx('confirm');
       return;
     }
     // Second and final guess. Score both accusations now.
     const finalGuesses: [string, string] = [guesses[0] ?? '', guessPick];
     setGuesses(finalGuesses);
     let next = score;
+    let correctCount = 0;
     ([0, 1] as PlayerIndex[]).forEach((g) => {
       const owner = other(g);
       const ownerMission = rd.missions[owner];
       if (finalGuesses[g] === ownerMission.id) {
         next = addToScore(next, g, 1);
+        correctCount += 1;
       } else {
         next = addToScore(next, owner, 2);
       }
@@ -172,6 +184,7 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
     setConfetti((c) => c + 1);
     setPhase('reveal');
     vibrate(24);
+    sfx(correctCount === 2 ? 'win' : correctCount === 1 ? 'correct' : 'boing');
   };
 
   const nextStory = () => {
@@ -384,6 +397,7 @@ export function PlotTwist({ players, onFinish, onQuit }: GameComponentProps) {
                         onClick={() => {
                           setGuessPick(opt.id);
                           vibrate(6);
+                          sfx('pop');
                         }}
                         aria-pressed={selected}
                       >

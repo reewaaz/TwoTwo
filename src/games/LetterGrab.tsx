@@ -3,6 +3,7 @@ import { GAME_BY_ID } from '../data/games';
 import { GRAB_BOARDS, type GrabCategory } from '../data/letterGrab';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { pick, sample, shuffle, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
@@ -46,14 +47,17 @@ export function LetterGrab({ players, onFinish, onQuit }: GameComponentProps) {
   const starter: PlayerIndex = round % 2 === 0 ? firstGrabber : otherPlayer(firstGrabber);
   const nameOf = (i: PlayerIndex) => players[i].name;
 
-  const closeBoard = () => {
+  const closeBoard = (allClaimed = false) => {
     setPhase('roundEnd');
     setConfetti((c) => c + 1);
     vibrate(22);
+    sfx(allClaimed ? 'win' : 'bell');
   };
 
-  const passTurn = () => {
+  const passTurn = (fromTimeout = false) => {
     if (phase !== 'play') return;
+    if (fromTimeout) sfx('timeup');
+    else sfx('pass');
     if (consecutivePasses + 1 >= 2) {
       closeBoard();
       return;
@@ -67,7 +71,7 @@ export function LetterGrab({ players, onFinish, onQuit }: GameComponentProps) {
   const { remaining, progress } = useCountdown(
     TURN_SECONDS,
     phase === 'play',
-    passTurn,
+    () => passTurn(true),
     `grab-${round}-${turnKey}`,
   );
 
@@ -78,6 +82,7 @@ export function LetterGrab({ players, onFinish, onQuit }: GameComponentProps) {
     setTurnKey((k) => k + 1);
     setPhase('play');
     vibrate(10);
+    sfx('riser');
   };
 
   const claimTile = (tile: Tile) => {
@@ -87,9 +92,10 @@ export function LetterGrab({ players, onFinish, onQuit }: GameComponentProps) {
     setScore((s) => addToScore(s, turn, 1));
     setConsecutivePasses(0);
     vibrate(14);
+    sfx('stamp');
     const remainingTiles = rd.tiles.filter((t) => nextClaims[t.id] === undefined).length;
     if (remainingTiles === 0) {
-      closeBoard();
+      closeBoard(true);
     } else {
       setTurn((t) => otherPlayer(t));
       setTurnKey((k) => k + 1);
@@ -198,7 +204,7 @@ export function LetterGrab({ players, onFinish, onQuit }: GameComponentProps) {
           </div>
 
           <div className="grab-actions">
-            <button type="button" className="grab-pass" onClick={passTurn}>
+            <button type="button" className="grab-pass" onClick={() => passTurn(false)}>
               Can’t answer — pass <IconArrowRight size={16} />
             </button>
             <p className={`grab-hint ${consecutivePasses === 1 ? 'is-warning' : ''}`}>

@@ -3,6 +3,7 @@ import { GAME_BY_ID } from '../data/games';
 import { FORBIDDEN_CARDS } from '../data/forbidden';
 import { otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { pick, shuffle, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { GameFrame, PlayerAvatar } from '../components/GameFrame';
@@ -30,19 +31,27 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
   const nameOf = (i: PlayerIndex) => players[i].name;
   const card = deck[cardIndex % deck.length];
 
-  const finishTurn = () => {
+  const finishTurn = (timedOut = false) => {
     if (phase !== 'play') return;
     setPhase('turnEnd');
     vibrate(28);
+    if (timedOut) sfx('timeup');
+    else sfx('bell');
   };
 
-  const { remaining, progress } = useCountdown(TURN_SECONDS, phase === 'play', finishTurn, `forbidden-${turn}`);
+  const { remaining, progress } = useCountdown(
+    TURN_SECONDS,
+    phase === 'play',
+    () => finishTurn(true),
+    `forbidden-${turn}`,
+  );
 
   const startTurn = () => {
     setTurnScore(0);
     setSkips(0);
     setPhase('play');
     vibrate(10);
+    sfx('riser');
   };
 
   const handleCorrect = () => {
@@ -53,6 +62,7 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
     setTurnScore((n) => n + 1);
     setCardIndex((i) => i + 1);
     vibrate(12);
+    sfx('correct');
   };
 
   const handleSkip = () => {
@@ -60,6 +70,7 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
     setSkips((n) => n + 1);
     setCardIndex((i) => i + 1);
     vibrate(5);
+    sfx('swoosh');
   };
 
   const advance = () => {
@@ -166,7 +177,7 @@ export function Forbidden({ players, onFinish, onQuit }: GameComponentProps) {
           </div>
           <p className="stage-footnote">
             No spelling · no “sounds like” · no hand signals · skips used: {skips}
-            <button type="button" className="fb-endturn" onClick={finishTurn}>
+            <button type="button" className="fb-endturn" onClick={() => finishTurn(false)}>
               End turn early
             </button>
           </p>

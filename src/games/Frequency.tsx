@@ -9,6 +9,7 @@ import { GAME_BY_ID } from '../data/games';
 import { SPECTRUMS, type Spectrum } from '../data/frequency';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { clamp, pick, sample, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
 import { GameFrame, PlayerAvatar } from '../components/GameFrame';
@@ -64,12 +65,17 @@ function FrequencyTrack({ low, high, value, target, mode, onChange }: TrackProps
     return Math.round(1 + ratio * 9);
   };
 
+  const emitValue = (v: number) => {
+    onChange?.(v);
+    sfx('dial', { pitch: 0.78 + v * 0.055 });
+  };
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (mode !== 'guess' || !onChange) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     draggingRef.current = e.pointerId;
-    onChange(valueFromX(e.clientX));
+    emitValue(valueFromX(e.clientX));
     vibrate(5);
   };
 
@@ -77,7 +83,7 @@ function FrequencyTrack({ low, high, value, target, mode, onChange }: TrackProps
     if (mode !== 'guess' || !onChange || draggingRef.current !== e.pointerId) return;
     const next = valueFromX(e.clientX);
     if (next !== value) {
-      onChange(next);
+      emitValue(next);
       vibrate(4);
     }
   };
@@ -95,7 +101,7 @@ function FrequencyTrack({ low, high, value, target, mode, onChange }: TrackProps
     else if (e.key === 'End') next = 10;
     if (next !== null) {
       e.preventDefault();
-      onChange(clamp(next, 1, 10));
+      emitValue(clamp(next, 1, 10));
       vibrate(5);
     }
   };
@@ -220,17 +226,20 @@ export function Frequency({ players, onFinish, onQuit }: GameComponentProps) {
   const openTune = () => {
     setPhase('tune');
     vibrate(8);
+    sfx('sparkle');
   };
 
   const handToGuesser = () => {
     setGuess(5);
     setPhase('guess');
     vibrate(8);
+    sfx('pop');
   };
 
   const lockGuess = () => {
     const distance = Math.abs(guess - clue.target);
     const points = pointsForDistance(distance);
+    sfx(points === 3 ? 'win' : points > 0 ? 'correct' : 'wrong');
     if (points > 0) {
       setScore((s) => addToScore(s, tuner, points));
     }

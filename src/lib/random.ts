@@ -1,3 +1,5 @@
+import { triggerHaptic } from './audio';
+
 /** Fisher–Yates shuffle. Returns a new array. */
 export function shuffle<T>(items: readonly T[]): T[] {
   const out = [...items];
@@ -34,13 +36,7 @@ export function uid(): string {
 }
 
 export function vibrate(ms = 8): void {
-  try {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(ms);
-    }
-  } catch {
-    // Haptics are a nice-to-have; never let them break a tap.
-  }
+  triggerHaptic(ms);
 }
 
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {

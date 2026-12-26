@@ -196,6 +196,43 @@ export function IconSwap(props: IconProps) {
   );
 }
 
+export function IconMusic(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9 18V6.2l10-2.2v11.5" />
+      <circle cx="6.5" cy="18" r="2.8" />
+      <circle cx="16.5" cy="15.5" r="2.8" />
+    </svg>
+  );
+}
+
+export function IconSoundOn(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z" />
+      <path d="M15.5 9a4.2 4.2 0 010 6M18.2 6.3a8 8 0 010 11.4" />
+    </svg>
+  );
+}
+
+export function IconSoundOff(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z" />
+      <path d="M15.8 9.2l5 5.6M20.8 9.2l-5 5.6" />
+    </svg>
+  );
+}
+
+export function IconVibrate(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="8" y="4" width="8" height="16" rx="2.4" />
+      <path d="M4.2 8.5v7M19.8 8.5v7M2 10.5v3M22 10.5v3" />
+    </svg>
+  );
+}
+
 export function IconBook(props: IconProps) {
   return (
     <svg {...base(props)}>

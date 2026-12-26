@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { GAMES, GAME_BY_ID } from '../data/games';
 import type { GameDef } from '../data/games';
 import type { GameId, Player, PlayerIndex, SessionState } from '../lib/types';
-import { pick, pluralize, vibrate } from '../lib/random';
+import { pick, pluralize } from '../lib/random';
+import { unlockAudio, sfx, triggerHaptic } from '../lib/audio';
 import { sanitizeName } from '../lib/storage';
+import { AudioButton, AudioSettings } from '../components/AudioControls';
 import { Blob, BlobFaceOff, type BlobMood } from '../components/Blob';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
@@ -95,6 +97,8 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
 
     if (reduce) {
       setRoulette({ open: true, phase: 'done', index: pickedIndex, picked: chosen.id });
+      sfx('sparkle');
+      triggerHaptic(18);
       return;
     }
 
@@ -104,7 +108,8 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
       index: Math.floor(Math.random() * GAMES.length),
       picked: chosen.id,
     });
-    vibrate(8);
+    unlockAudio();
+    triggerHaptic(10);
 
     let ticks = 0;
     const totalTicks = 15;
@@ -113,10 +118,11 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
       if (ticks >= totalTicks) {
         stopSpin();
         setRoulette({ open: true, phase: 'done', index: pickedIndex, picked: chosen.id });
-        vibrate(28);
+        sfx('sparkle');
+        triggerHaptic(22);
       } else {
         setRoulette((r) => ({ ...r, index: (r.index + 1 + Math.floor(Math.random() * 3)) % GAMES.length }));
-        vibrate(4);
+        sfx('dial', { pitch: 0.9 + Math.min(ticks, 12) * 0.03 });
       }
     }, 80);
   };
@@ -137,6 +143,30 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
   const scrollToHow = () => {
     document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // Swipe-back / hardware back closes an open overlay before leaving Home.
+  useEffect(() => {
+    const onBack = (e: Event) => {
+      if (roulette.open) {
+        if (spinTimer.current) window.clearInterval(spinTimer.current);
+        spinTimer.current = null;
+        setRoulette((r) => ({ ...r, open: false }));
+        e.preventDefault();
+        return;
+      }
+      if (playersOpen) {
+        setPlayersOpen(false);
+        e.preventDefault();
+        return;
+      }
+      if (resetOpen) {
+        setResetOpen(false);
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('squabble:back', onBack);
+    return () => window.removeEventListener('squabble:back', onBack);
+  }, [roulette.open, playersOpen, resetOpen]);
 
   const rouletteDef = GAMES[roulette.index];
 
@@ -177,11 +207,12 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
               </span>
             </span>
           </div>
+          <AudioButton className="audio-btn--nav" />
           <button
             type="button"
             className="icon-btn icon-btn--glass"
             onClick={() => setPlayersOpen(true)}
-            aria-label="Edit players and tonight's score"
+            aria-label="Edit players, sound and tonight's score"
           >
             <IconUsers size={20} />
           </button>
@@ -191,8 +222,11 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
       <main className="home__main">
         <section className="home-hero">
           <div className="home-hero__copy">
-            <div className="pill pill--pink">
-              <IconSparkle size={14} /> Tonight’s main event
+            <div className="home-hero__topline">
+              <div className="pill pill--pink">
+                <IconSparkle size={14} /> Tonight’s main event
+              </div>
+              <AudioButton className="audio-btn--hero" />
             </div>
             <h1 className="home-hero__title">
               Choose your <span className="txt-sun">chaos.</span>
@@ -297,12 +331,12 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
           </div>
 
           <div className="game-grid">
-            {GAMES.map((game) => (
+            {GAMES.map((game, index) => (
               <button
                 key={game.id}
                 type="button"
                 className="game-card"
-                style={cardStyle(game)}
+                style={{ ...cardStyle(game), '--i': index } as CSSProperties}
                 onClick={() => onSelectGame(game.id)}
                 aria-label={`${game.title}: ${game.hook}`}
               >
@@ -481,6 +515,10 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
         <p className="dialog-hint">
           Renaming mid-argument is allowed. Scores stick to the colour corners, not the names.
         </p>
+        <div className="dialog-sound">
+          <span className="dialog-sound__label">Sound &amp; feel</span>
+          <AudioSettings />
+        </div>
       </Dialog>
 
       <Dialog

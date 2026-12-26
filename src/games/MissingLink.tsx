@@ -3,6 +3,7 @@ import { GAME_BY_ID } from '../data/games';
 import { MISSING_LINK_PAIRS, type LinkPair } from '../data/missingLink';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { pick, sample, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
@@ -48,6 +49,9 @@ export function MissingLink({ players, onFinish, onQuit }: GameComponentProps) {
     setPhase('roundEnd');
     setConfetti((c) => c + 1);
     vibrate(24);
+    if (reason === 'target') sfx('win');
+    else if (reason === 'timeout') sfx('timeup');
+    else sfx('boing');
   };
 
   const { remaining, progress } = useCountdown(

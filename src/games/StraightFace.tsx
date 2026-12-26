@@ -3,6 +3,7 @@ import { GAME_BY_ID } from '../data/games';
 import { BLUFF_WORDS, type BluffWord } from '../data/straightFace';
 import { addToScore, otherPlayer, type GameComponentProps, type PlayerIndex, type Score } from '../lib/types';
 import { pick, sample, vibrate } from '../lib/random';
+import { sfx } from '../lib/audio';
 import { useCountdown } from '../lib/useCountdown';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
@@ -54,7 +55,10 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
   const { remaining, progress } = useCountdown(
     PITCH_SECONDS,
     phase === 'pitch',
-    () => setTimeUp(true),
+    () => {
+      setTimeUp(true);
+      sfx('timeup');
+    },
     `sf-${round}`,
   );
 
@@ -68,18 +72,21 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
     resetForRound();
     setPhase('secret');
     vibrate(8);
+    sfx('sparkle');
   };
 
   const chooseMode = (m: Mode) => {
     setMode(m);
     setPhase('handoff');
     vibrate(10);
+    sfx('pop');
   };
 
   const startPitch = () => {
     setTimeUp(false);
     setPhase('pitch');
     vibrate(8);
+    sfx('riser');
   };
 
   const judge = (verdict: Mode) => {
@@ -91,6 +98,7 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
     setPhase('reveal');
     setConfetti((c) => c + 1);
     vibrate(24);
+    sfx(sleuthCorrect ? 'correct' : 'boing');
   };
 
   const advanceFromReveal = () => {
@@ -104,6 +112,7 @@ export function StraightFace({ players, onFinish, onQuit }: GameComponentProps) 
         setRound(BASE_ROUNDS);
         resetForRound();
         setPhase('cover');
+        sfx('twist');
         return;
       }
       onFinish(score);

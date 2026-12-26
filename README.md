@@ -16,7 +16,8 @@ This is a ground-up redesign of the earlier “Rally” prototype: new name, new
 - **Pip & Lulu** — hand-drawn SVG blob mascots with six moods who gloat when ahead, sweat when behind and celebrate your wins.
 - **Duel-o-matic 3000** — a slot-machine overlay that picks a random game for you.
 - **Phone-o-meter** — every briefing shows how much the phone is involved (1–5) and exactly what it does.
-- **Installable, offline-first PWA** plus a **Capacitor Android shell** (`android/`) with custom launcher icons and splash screens.
+- **Sound, music & haptics** — an all-original WebAudio arcade soundtrack (menu, game and results modes), a full set of synth SFX and vibration feedback. Master mute lives in the header; individual **Music / SFX / Haptics** switches live in the players and quit dialogs and persist on-device.
+- **Installable, offline-first PWA** plus a **Capacitor Android shell** (`android/`) with custom launcher icons, splash screens, true edge-to-edge **immersive fullscreen** (system bars and cutout handled natively) and **Android back-gesture** support for edge swipes through dialogs and screens.
 
 ![Squabble — Home](docs/screenshots/home-desktop.png)
 
@@ -87,20 +88,23 @@ Full rules, scoring, examples, house rules and design rationale live in [`DESIGN
 
 ### Installable APK (built)
 
-**➡ [`releases/Squabble-v1.0-debug.apk`](releases/Squabble-v1.0-debug.apk)** — 6.84 MB (7,177,488 bytes)
+**➡ [`releases/Squabble-v1.1-debug.apk`](releases/Squabble-v1.1-debug.apk)** — 6.87 MB (7,203,230 bytes)
 
 Hosted on GitHub at **[github.com/reewaaz/TwoTwo](https://github.com/reewaaz/TwoTwo)** — grab it from the [latest release](https://github.com/reewaaz/TwoTwo/releases/latest).
 
-- Package: `games.squabble.app` · app name **Squabble** · version `1.0` (versionCode 1)
+- Package: `games.squabble.app` · app name **Squabble** · version `1.1` (versionCode 2)
 - Min SDK: **26** (Android 8.0) · Target / Compile SDK: **37**
+- Fullscreen: immersive edge-to-edge shell hides status/notification/battery and navigation bars; content is padded clear of display cutouts; portrait-locked
+- Back: Android back button and left/right edge-swipe gestures close dialogs first, then step back through screens
+- Audio: WebAudio soundtrack + SFX and Capacitor Haptics (`VIBRATE` permission); no audio assets, all synthesised
 - Signed with the standard Android debug certificate (APK Signature Scheme v2 verified)
-- SHA-256: `C22D4887F95CE835B890B139DDE6C7262A9B7DAE6A9BB764486DBA77EB9A3D5D`
+- SHA-256: `21BC17F8F93C7DBE9D352C954E33B456E4A45DE05F9F75767DA7D0BBE5C8C336`
 - Built from the current `dist/` web bundle with Capacitor 9, Gradle 9.8.2, AGP 9.4.1, JDK 21, Android SDK platform 37.0 and build-tools 37.0.0.
 
 Install on a connected device (USB debugging on):
 
 ```bash
-adb install -r releases/Squabble-v1.0-debug.apk
+adb install -r releases/Squabble-v1.1-debug.apk
 ```
 
 Or copy the APK to the phone and open it (allow “Install unknown apps” for your file manager). This is a debug-signed build intended for direct sideloading and testing; for Play Store distribution, build a release variant signed with your own upload keystore.
@@ -122,24 +126,26 @@ gradlew.bat assembleDebug
 Or open `android/` in Android Studio and press Run. Ensure `android/local.properties` points `sdk.dir` at your Android SDK (it is ignored by git).
 
 - App ID: `games.squabble.app`, app name **Squabble**
-- Dark purple (`#160A2E` / `#14062D`) theme, custom adaptive launcher icons and splash screens.
+- Midnight (`#14062D`) immersive fullscreen shell: system bars hidden, content inset for display cutouts, portrait orientation, dark splash screens and custom adaptive launcher icons.
+- Native back handling (`@capacitor/app` + manifest `enableOnBackInvokedCallback`) maps Android back/edge-swipe gestures onto in-app dialogs and screens; on Home/Welcome it tucks the app away.
+- Audio/haptics use `@capacitor/haptics` and WebAudio; both are PWA-safe and degrade gracefully in the browser.
 - The PWA build in `dist/` is also directly installable on Android via Chrome (“Add to Home screen”).
 
 ## Project layout
 
 ```
 src/
-  App.tsx               hash-free history router, session, dialogs wiring
-  GamePlay.tsx          per-run wrapper (result, rematch, quit confirmation)
-  components/           Blob mascots, GameGlyph stickers, GameFrame, ResultScreen, Dialog, Button, Confetti…
+  App.tsx               history router, session/dialogs wiring, native back listener, starfield
+  GamePlay.tsx          per-run wrapper (result, rematch, quit confirmation, audio settings)
+  components/           Blob mascots, GameGlyph stickers, GameFrame, ResultScreen, Dialog, Button, Confetti, AudioControls…
   data/                 eight content files + games.ts metadata/theme/Phone-o-meter
   games/                eight self-contained state machines
-  lib/                  types, random helpers, storage, countdown hook
+  lib/                  types, random helpers, storage, countdown hook, audio engine (audio.ts)
   screens/              WelcomeScreen, HomeScreen, BriefingScreen
-  styles/               base.css (tokens/atoms/mascots), app.css (screens), games.css (game art)
+  styles/               base.css (tokens/atoms/mascots/animations), app.css (screens), games.css (game art)
 scripts/                icons.mjs, android-assets.mjs, smoke.mjs, shoot.mjs
-android/                Capacitor 9 Android project
-releases/               Built APK: Squabble-v1.0-debug.apk
+android/                Capacitor 9 Android project (immersive fullscreen shell)
+releases/               Built APK: Squabble-v1.1-debug.apk
 public/                 source SVG icon + generated PWA icons
 DESIGN.md               design dossier: concept, system, games, phone roles, architecture
 ```
@@ -163,10 +169,11 @@ It covers:
 - Letter Grab: all-claimed board, dead boards from consecutive passes.
 - Frequency: pointer-drag dial, exact/offset guesses, 8-clue scoring.
 - Draw results, Tonight’s score persistence, and home return.
+- Audio engine boot/mute persistence and cancelable `squabble:back` handling for dialogs and games (covered by targeted headless checks alongside the smoke run).
 
 ## Tech stack
 
-React 19 · TypeScript 5.9 · Vite 7 · vite-plugin-pwa (Workbox) · Capacitor 9 (Android) · Fontsource: **Bagel Fat One** (display) + **Fredoka Variable** (UI) · hand-written CSS with custom properties · zero runtime backend.
+React 19 · TypeScript 5.9 · Vite 7 · vite-plugin-pwa (Workbox) · Capacitor 9 (Android, App, Haptics) · WebAudio synthesis (no audio assets) · Fontsource: **Bagel Fat One** (display) + **Fredoka Variable** (UI) · hand-written CSS with custom properties · zero runtime backend.
 
 ## Credits
 
