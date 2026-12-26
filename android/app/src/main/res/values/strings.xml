@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Squabble</string>
+    <string name="title_activity_main">Squabble</string>
+    <string name="package_name">games.squabble.app</string>
+    <string name="custom_url_scheme">games.squabble.app</string>
+</resources>

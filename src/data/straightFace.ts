@@ -1,0 +1,73 @@
+export interface BluffWord {
+  id: string;
+  word: string;
+  partOfSpeech: string;
+  definition: string;
+}
+
+/**
+ * Real but happily obscure English words. Definitions are kept short enough to
+ * read on a phone and to be paraphrased or fibbed about with a straight face.
+ */
+export const BLUFF_WORDS: BluffWord[] = [
+  { id: 'sf-01', word: 'gongoozler', partOfSpeech: 'noun', definition: 'A person who idly watches activity on a canal or waterway; a spectator who watches without joining in.' },
+  { id: 'sf-02', word: 'snollygoster', partOfSpeech: 'noun', definition: 'A shrewd, unprincipled person, especially a politician.' },
+  { id: 'sf-03', word: 'borborygmus', partOfSpeech: 'noun', definition: 'The rumbling sound made by gas moving through the intestines.' },
+  { id: 'sf-04', word: 'tatterdemalion', partOfSpeech: 'noun', definition: 'A person dressed in ragged, tattered clothes.' },
+  { id: 'sf-05', word: 'ultracrepidarian', partOfSpeech: 'adjective', definition: 'Offering opinions on subjects far beyond one’s knowledge or expertise.' },
+  { id: 'sf-06', word: 'quidnunc', partOfSpeech: 'noun', definition: 'A person who is eager to know the latest news and gossip; a busybody.' },
+  { id: 'sf-07', word: 'flibbertigibbet', partOfSpeech: 'noun', definition: 'A flighty, scatterbrained or excessively talkative person.' },
+  { id: 'sf-08', word: 'erinaceous', partOfSpeech: 'adjective', definition: 'Of, relating to, or resembling a hedgehog.' },
+  { id: 'sf-09', word: 'psithurism', partOfSpeech: 'noun', definition: 'The rustling sound of leaves or of wind moving through trees.' },
+  { id: 'sf-10', word: 'apricity', partOfSpeech: 'noun', definition: 'The warmth of the sun in winter.' },
+  { id: 'sf-11', word: 'petrichor', partOfSpeech: 'noun', definition: 'The earthy scent that rises from dry ground when the first rain falls.' },
+  { id: 'sf-12', word: 'widdershins', partOfSpeech: 'adverb', definition: 'In the opposite direction to the usual; anticlockwise; the wrong way round.' },
+  { id: 'sf-13', word: 'tmesis', partOfSpeech: 'noun', definition: 'The insertion of a word between the parts of another word, as in “abso-freakin’-lutely”.' },
+  { id: 'sf-14', word: 'aglet', partOfSpeech: 'noun', definition: 'The small metal or plastic tip on the end of a shoelace.' },
+  { id: 'sf-15', word: 'bibelot', partOfSpeech: 'noun', definition: 'A small decorative trinket or curio.' },
+  { id: 'sf-16', word: 'latibule', partOfSpeech: 'noun', definition: 'A hiding place; a snug little refuge.' },
+  { id: 'sf-17', word: 'panjandrum', partOfSpeech: 'noun', definition: 'A person who claims or is granted great importance or power; a pompous bigwig.' },
+  { id: 'sf-18', word: 'lachrymose', partOfSpeech: 'adjective', definition: 'Tearful, or inclined to cry.' },
+  { id: 'sf-19', word: 'mumpsimus', partOfSpeech: 'noun', definition: 'A stubborn person who clings to an old belief or habit even after being shown it is wrong.' },
+  { id: 'sf-20', word: 'operculum', partOfSpeech: 'noun', definition: 'A lid or flap covering an opening, such as the gill cover of a fish.' },
+  { id: 'sf-21', word: 'susurrus', partOfSpeech: 'noun', definition: 'A soft whispering or rustling sound.' },
+  { id: 'sf-22', word: 'tintinnabulation', partOfSpeech: 'noun', definition: 'The ringing or tinkling sound of bells.' },
+  { id: 'sf-23', word: 'absquatulate', partOfSpeech: 'verb', definition: 'To leave abruptly; to make off.' },
+  { id: 'sf-24', word: 'blatherskite', partOfSpeech: 'noun', definition: 'A person who talks at great length with little sense; nonsense talk.' },
+  { id: 'sf-25', word: 'farrago', partOfSpeech: 'noun', definition: 'A confused mixture; a hodgepodge.' },
+  { id: 'sf-26', word: 'hodiernal', partOfSpeech: 'adjective', definition: 'Relating to the present day.' },
+  { id: 'sf-27', word: 'logorrhea', partOfSpeech: 'noun', definition: 'Excessive, uncontrollable talkativeness.' },
+  { id: 'sf-28', word: 'nictitate', partOfSpeech: 'verb', definition: 'To blink or wink.' },
+  { id: 'sf-29', word: 'quiddity', partOfSpeech: 'noun', definition: 'The essential nature or essence of a thing.' },
+  { id: 'sf-30', word: 'sesquipedalian', partOfSpeech: 'adjective', definition: 'Fond of using very long words; (of a word) having many syllables.' },
+  { id: 'sf-31', word: 'uxorious', partOfSpeech: 'adjective', definition: 'Excessively fond of or devoted to one’s wife.' },
+  { id: 'sf-32', word: 'vituperative', partOfSpeech: 'adjective', definition: 'Bitter and abusive in speech or writing.' },
+  { id: 'sf-33', word: 'doryphore', partOfSpeech: 'noun', definition: 'A person who delights in pointing out the small mistakes of others.' },
+  { id: 'sf-34', word: 'eucatastrophe', partOfSpeech: 'noun', definition: 'A sudden, joyful turn of events in a story, especially when all seemed lost.' },
+  { id: 'sf-35', word: 'kickshaw', partOfSpeech: 'noun', definition: 'A fancy delicacy or dainty dish.' },
+  { id: 'sf-36', word: 'lucubration', partOfSpeech: 'noun', definition: 'Laborious study or thought, especially late at night; the result of such study.' },
+  { id: 'sf-37', word: 'obloquy', partOfSpeech: 'noun', definition: 'Strong public condemnation; abusive language.' },
+  { id: 'sf-38', word: 'pettifogger', partOfSpeech: 'noun', definition: 'A person who argues about small, unimportant details; a quibbling lawyer.' },
+  { id: 'sf-39', word: 'welkin', partOfSpeech: 'noun', definition: 'The sky or heavens.' },
+  { id: 'sf-40', word: 'zetetic', partOfSpeech: 'adjective', definition: 'Proceeding by inquiry and doubt rather than accepting claims on faith; skeptical.' },
+  { id: 'sf-41', word: 'cacography', partOfSpeech: 'noun', definition: 'Bad handwriting or bad spelling.' },
+  { id: 'sf-42', word: 'deipnosophist', partOfSpeech: 'noun', definition: 'A person skilled in the art of clever dinner-table conversation.' },
+  { id: 'sf-43', word: 'florilegium', partOfSpeech: 'noun', definition: 'A collection of selected literary passages; an anthology.' },
+  { id: 'sf-44', word: 'habiliment', partOfSpeech: 'noun', definition: 'Clothing, especially the dress suited to a particular role or occasion.' },
+  { id: 'sf-45', word: 'logomachy', partOfSpeech: 'noun', definition: 'A dispute about words; a battle over definitions.' },
+  { id: 'sf-46', word: 'salmagundi', partOfSpeech: 'noun', definition: 'A dish of chopped meats, vegetables and eggs; also, a miscellaneous mixture.' },
+  { id: 'sf-47', word: 'thimblerig', partOfSpeech: 'noun', definition: 'A shell game; a swindle in which a mark bets on which cup hides a pea.' },
+  { id: 'sf-48', word: 'usufruct', partOfSpeech: 'noun', definition: 'The legal right to enjoy the use and benefits of property belonging to another, without damaging it.' },
+  { id: 'sf-49', word: 'velleity', partOfSpeech: 'noun', definition: 'A wish or inclination too weak to lead to any action.' },
+  { id: 'sf-50', word: 'argle-bargle', partOfSpeech: 'noun', definition: 'Noisy, pointless arguing or meaningless back-and-forth.' },
+  { id: 'sf-51', word: 'bumbledom', partOfSpeech: 'noun', definition: 'The fussy, pompous behaviour of petty officials.' },
+  { id: 'sf-52', word: 'cockalorum', partOfSpeech: 'noun', definition: 'A self-important little man; a boastful pretender.' },
+  { id: 'sf-53', word: 'noctambulist', partOfSpeech: 'noun', definition: 'A sleepwalker.' },
+  { id: 'sf-54', word: 'interrobang', partOfSpeech: 'noun', definition: 'A punctuation mark combining a question mark and an exclamation point: ‽' },
+  { id: 'sf-55', word: 'lambent', partOfSpeech: 'adjective', definition: 'Flickering softly over a surface; glowing or sparkling.' },
+  { id: 'sf-56', word: 'quern', partOfSpeech: 'noun', definition: 'A hand mill for grinding grain, made of two circular stones.' },
+  { id: 'sf-57', word: 'ratiocinate', partOfSpeech: 'verb', definition: 'To reason logically and methodically.' },
+  { id: 'sf-58', word: 'sciolist', partOfSpeech: 'noun', definition: 'A person with only shallow knowledge who acts like an expert.' },
+  { id: 'sf-59', word: 'wisenheimer', partOfSpeech: 'noun', definition: 'A smart aleck; a self-assured know-it-all.' },
+  { id: 'sf-60', word: 'mithridatism', partOfSpeech: 'noun', definition: 'The practice of taking small doses of poison to build up immunity to a larger dose.' },
+];
