@@ -49,7 +49,9 @@ export function ResultScreen({ game, players, result, onRematch, onHome }: Props
       <main className="result-main">
         <section className="result-show">
           <Confetti fire={1} pieces={40} />
-          <div className="result-show__rays" aria-hidden />
+          <div className="result-rays" aria-hidden>
+            <div className="result-show__rays" />
+          </div>
 
           {winner !== null ? (
             <>

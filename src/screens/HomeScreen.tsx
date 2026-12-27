@@ -423,7 +423,7 @@ export function HomeScreen({ session, onSelectGame, onSaveNames, onResetTonight 
           <span className="brand__word">SQUABBLE</span>
         </div>
         <span>A war of words for two · typed, tapped and shouted</span>
-        <span>v1.2.1 · eight duels, one phone</span>
+        <span>v1.2.2 · eight duels, one phone</span>
       </footer>
 
       {/* ---------- Duel-o-matic 3000 ---------- */}

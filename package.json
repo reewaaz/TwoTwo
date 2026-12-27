@@ -1,7 +1,7 @@
 {
   "name": "squabble",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "description": "Squabble — eight ridiculous word games for two players sharing one phone.",
   "scripts": {

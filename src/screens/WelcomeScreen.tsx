@@ -65,13 +65,13 @@ export function WelcomeScreen({ initialPlayers, onStart }: Props) {
             <span className="txt-pink">Bigger</span> <span className="txt-lime">egos.</span>
           </h1>
           <p className="welcome__lede">
-            Eight ridiculous word duels for you and your favourite rival. The phone runs the show —
-            you bring the typing, the bluffing, the banter and the sore-loser face.
+            Eight word duels for two rivals. The phone runs the show — you bring the typing, the
+            bluffing and the sore-loser face.
           </p>
           <div className="welcome__chips">
             <span className="chip chip--glass">8 chaotic duels</span>
             <span className="chip chip--glass">~5 mins each</span>
-            <span className="chip chip--glass">Typing, tapping, shouting</span>
+            <span className="chip chip--glass">Type · tap · shout</span>
           </div>
 
           <div className="welcome__mascots">
